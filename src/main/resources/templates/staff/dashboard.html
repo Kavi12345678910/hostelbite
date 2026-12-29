@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Kitchen operations')}"></head>
+<body class="workspace">
+<div th:replace="~{fragments/common :: navigation}"></div>
+<main id="overview" data-live="true">
+  <div th:replace="~{fragments/common :: heading('Kitchen operations')}"></div>
+  <section class="operations">
+    <div><div class="label"><i class="bi bi-broadcast"></i> Current session</div>
+      <h2 th:text="${current == null ? 'No meal in service' : current.meal}"></h2>
+      <p th:text="${current == null ? 'Check the preparation plan below.' : current.starts + ' – ' + current.ends}"></p>
+    </div>
+    <div><b th:text="${collected}"></b>Collected today</div>
+    <div><b th:text="${pending}"></b>Pending today</div>
+  </section>
+  <div class="layout">
+    <section th:replace="~{fragments/common :: demand}"></section>
+    <section class="panel prep"><h2><i class="bi bi-basket"></i> Preparation plan</h2>
+      <b th:text="${demand}"></b> portions today
+      <p th:text="${summary.students + ' registered students'}"></p>
+      <hr>Food waste today
+      <strong th:text="${summary.waste == null ? 'Not recorded' : summary.waste + '%'}"></strong>
+    </section>
+  </div>
+  <section th:replace="~{fragments/common :: activity}"></section>
+  <small>Updates every minute while this page is visible.</small>
+</main>
+</body></html>

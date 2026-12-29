@@ -1,0 +1,76 @@
+package com.hostel.foodmanagement.security;
+
+import com.hostel.foodmanagement.service.AccountService;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
+
+@Configuration
+public class SecurityConfig {
+    @Bean
+    PasswordEncoder encoder() {
+        return new BCryptPasswordEncoder(12);
+    }
+
+    public static String home(Authentication auth) {
+        String role = auth.getAuthorities().iterator().next().getAuthority().substring(5);
+        return "/" + role.toLowerCase(Locale.ROOT) + "/dashboard";
+    }
+
+    @Bean
+    SecurityFilterChain application(HttpSecurity http, AccountService accounts,
+                                    @Value("${HOSTEL_REMEMBER_KEY:}") String key) throws Exception {
+        if (!key.isBlank() && key.length() < 32) throw new IllegalArgumentException("Remember key too short");
+        http.authorizeHttpRequests(routes -> routes
+                .requestMatchers("/login", "/css/**", "/images/**", "/vendor/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/student/**", "/api/student/**").hasRole("STUDENT")
+                .requestMatchers("/staff/**", "/api/staff/**").hasRole("STAFF")
+                .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/").authenticated()
+                .anyRequest().denyAll())
+            .formLogin(form -> form.loginPage("/login")
+                .successHandler((request, response, auth) -> {
+                    accounts.signedIn(auth.getName());
+                    response.sendRedirect(home(auth));
+                })
+                .failureHandler((request, response, error) -> {
+                    accounts.failed(request.getParameter("username"));
+                    response.sendRedirect("/login?error");
+                }))
+            .rememberMe(remember -> remember.userDetailsService(accounts)
+                .key(key.isBlank() ? UUID.randomUUID().toString() : key)
+                .tokenValiditySeconds(604800))
+            .logout(out -> out.logoutSuccessUrl("/login?logout").deleteCookies("JSESSIONID"))
+            .sessionManagement(session -> session.sessionFixation(fix -> fix.changeSessionId()))
+            .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(
+                    "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")));
+
+        // Check live permissions even when the browser still has a valid session.
+        http.addFilterAfter((request, response, chain) -> {
+            var req = (jakarta.servlet.http.HttpServletRequest) request;
+            var res = (jakarta.servlet.http.HttpServletResponse) response;
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                var current = accounts.find(auth.getName());
+                if (current.isEmpty() || !current.get().isActive() || current.get().isPasswordChangeRequired()
+                        || auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_" + current.get().getRole()))) {
+                    new SecurityContextLogoutHandler().logout(req, res, auth);
+                    res.sendRedirect("/login?error");
+                    return;
+                }
+                req.setAttribute("account", current.get());
+            }
+            chain.doFilter(request, response);
+        }, RememberMeAuthenticationFilter.class);
+        return http.build();
+    }
+}

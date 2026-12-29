@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Student dashboard')}"></head>
+<body class="workspace">
+<div th:replace="~{fragments/common :: navigation}"></div>
+<main id="overview">
+  <div th:replace="~{fragments/common :: heading('Hello, ' + ${name} + '!')}"></div>
+  <section class="hero">
+    <div class="label">Up next</div>
+    <h2 th:text="${next != null ? next : 'No upcoming meals today'}"></h2>
+    <p th:if="${next}" id="countdown" th:data-epoch="${epoch}"></p>
+    <p th:if="${next == null}">Check today’s dining schedule below.</p>
+    <a href="#meals" class="outline">View menu <i class="bi bi-arrow-down"></i></a>
+  </section>
+  <div class="layout">
+    <section class="panel" id="meals"><h2>Today’s menu</h2>
+      <div class="meal" th:each="m : ${meals}">
+        <i class="mealIcon bi" th:classappend="${m.meal=='Breakfast' ? 'bi-sunrise' : (m.meal=='Lunch' ? 'bi-sun' : 'bi-moon-stars')}"></i>
+        <div class="stretch"><strong th:text="${m.meal}"></strong>
+          <small th:if="${m.starts}" th:text="${m.starts + ' – ' + m.ends}"></small>
+          <p th:text="${m.items ?: 'Menu not published yet'}"></p>
+          <span class="pill" th:if="${m.items}" th:text="${m.state}"></span></div>
+      </div>
+    </section>
+    <div class="stack">
+      <section id="attendance" class="panel mint"><h2>Monthly attendance</h2>
+        <b th:text="${student.collected + ' / ' + student.total}"></b> meals collected
+        <progress aria-label="Monthly attendance" th:max="${student.total > 0 ? student.total : 1}" th:value="${student.collected}"></progress>
+        <small th:if="${student.roll_number}" th:text="${student.roll_number + ' · ' + student.hostel_name + ' · Room ' + student.room_number}"></small>
+      </section>
+      <section id="activity" class="panel"><h2>Notifications</h2>
+        <p class="empty" th:if="${notes.empty}"><i class="bi bi-bell"></i>You’re all caught up.</p>
+        <div class="timeline" th:each="n : ${notes}"><strong th:text="${n.title}"></strong><p th:text="${n.message}"></p></div>
+      </section>
+    </div>
+  </div>
+</main>
+</body></html>

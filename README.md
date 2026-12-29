@@ -1,8 +1,8 @@
 # Digital Hostel Food Management System
 
 MCA project for advance meal selection, collection verification and food waste tracking.
-Phase 1 provides the Spring Boot foundation and MySQL schema. No user accounts, role
-dashboards or meal workflows are available yet. Spring Security protects all routes.
+Phase 2 adds HostelBite, a Spring Security sign-in portal and three read-only
+MySQL-backed dashboards. Account administration and meal entry start in Phase 3.
 
 ## Run on the configured Windows machine
 
@@ -11,7 +11,7 @@ Start the MySQL 8.0 server on 127.0.0.1:3306. In PowerShell:
 ```powershell
 cd 'D:\final year project mca\digital-hostel-food-management'
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -Command '. .\local-env.ps1; .\mvnw.cmd verify'
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -Command '. .\local-env.ps1; .\mvnw.cmd spring-boot:run'
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-admin.ps1 -FirstAdmin
 ```
 
 The policy applies to that PowerShell process only. The helper selects the local
@@ -19,13 +19,40 @@ Microsoft JDK 21 and loads Windows user-encrypted database credentials from
 `%LOCALAPPDATA%\HostelFood\hostel_app.xml` and `hostel_test.xml`. They are bound
 to the current Windows account and computer. Do not copy them into Git.
 
-Look for `Started HostelFoodApplication`. In another terminal run:
+Enter a valid email and a new password (at least 12 characters, at most 72 UTF-8 bytes).
+Visit http://127.0.0.1:8081/login after startup. Only the first admin is created.
+Stop with Ctrl+C. For subsequent launches use:
 
 ```powershell
-curl.exe -i -H "Accept: application/json" http://localhost:8080/
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-admin.ps1
 ```
 
-An unauthenticated HTTP 401 is expected. Stop with Ctrl+C.
+## Sign-in and permissions
+
+On other machines set `HOSTEL_ADMIN_EMAIL` and `HOSTEL_ADMIN_PASSWORD` only for the first
+startup via the process environment. No default password or public registration is provided.
+Restart without these variables. If an administrator exists, bootstrap does not reset it.
+Do not run simultaneous bootstrap processes. The optional `HOSTEL_REMEMBER_KEY` must be
+a random secret of at least 32 characters; otherwise remembered sign-ins expire on restart.
+For deployment serve over HTTPS, enable secure session cookies and configure forwarded
+headers only behind a trusted proxy.
+
+| Route | Access and behavior |
+|---|---|
+| GET /login | Sign-in form, password visibility and administrator contact instructions |
+| POST /login | Email (`username`), password, optional `remember-me`, CSRF token |
+| GET / | Redirect to login or the current user's dashboard |
+| GET /student/dashboard | Own menu status, recorded attendance and notifications |
+| GET /staff/dashboard | Kitchen operations, demand and verification activity |
+| GET /admin/dashboard?days=7 | Counts, trend and audit activity; supports 7 or 30 days |
+| POST /logout | CSRF-protected sign-out and remember-cookie removal |
+
+BCrypt cost 12. Five failed attempts lock the account for 15 minutes. Sessions
+expire after 30 minutes idle. Remember me is optional for seven days; use only on
+private devices. Inactive accounts lose dashboard access on the next request.
+Password help is guidance; administrator resets and forced changes are pending.
+Dashboard buttons are limited to available functions. Staff updates are periodic,
+not push-based. Empty panels indicate absent database records.
 
 ## Fresh installation
 
@@ -80,4 +107,27 @@ run in rolled-back transactions against the test schema. Reports are in
 - Access denied: check account, schema grants, TLS and environment variables.
 - Missing table: apply both scripts to the correct schema before starting.
 - Java release 21 unsupported: check `.\mvnw.cmd -version` and `JAVA_HOME`.
-- Missing Thymeleaf template directory: expected until Phase 2.
+- A generic login error can indicate a wrong password, temporary lock or disabled account.
+
+`AuthenticationTest` covers role boundaries, CSRF, account lockout, session revocation,
+remember-me and admin initialization. To also run the Chrome suite, use an otherwise
+empty isolated test schema with only the three seeded meal types. Install Chrome and
+Node.js and run in PowerShell:
+
+```powershell
+npm.cmd install --prefix "$env:TEMP\opencode\hostel-ui" playwright-core@1.66.1
+$env:NODE_PATH="$env:TEMP\opencode\hostel-ui\node_modules"
+$env:HOSTEL_BROWSER_TEST='true'
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -Command '. .\local-env.ps1; .\mvnw.cmd verify'
+```
+
+`BrowserTest` temporarily inserts synthetic users and meals in the test schema and
+cleans up its own rows. Screenshots are written to `target/screenshots/`.
+Test viewport widths are 1440, 768, 390 and 320 CSS pixels.
+
+### Local assets
+
+Bootstrap 5, Bootstrap Icons, Chart.js and Plus Jakarta Sans are served locally
+with licenses in `src/main/resources/static/vendor`. Food photos:
+[dining](https://images.unsplash.com/photo-1585937421612-70a008356fbe) and
+[salad](https://images.unsplash.com/photo-1512621776951-a57141f2eefd) from Unsplash.

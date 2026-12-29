@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Admin overview')}"></head>
+<body class="workspace">
+<script src="/vendor/chart.umd.js" defer></script>
+<div th:replace="~{fragments/common :: navigation}"></div>
+<main id="overview">
+  <div th:replace="~{fragments/common :: heading('Dining overview')}"></div>
+  <section class="kpis">
+    <div><i class="bi bi-mortarboard"></i>Students<b th:text="${summary.students}"></b></div>
+    <div><i class="bi bi-people"></i>Active staff<b th:text="${summary.staff}"></b></div>
+    <div><i class="bi bi-basket"></i>Selected today<b th:text="${demand}"></b></div>
+    <div><i class="bi bi-check2-circle"></i>Collected today<b th:text="${collected}"></b></div>
+    <div><i class="bi bi-hourglass-split"></i>Pending today<b th:text="${pending}"></b></div>
+  </section>
+  <div class="layout" id="insights">
+    <section class="panel">
+      <div class="between"><h2>Meal trends</h2>
+        <div class="segments"><a href="?days=7#insights" th:classappend="${days==7?'on':''}">7 days</a>
+          <a href="?days=30#insights" th:classappend="${days==30?'on':''}">30 days</a></div>
+      </div>
+      <div class="plot" th:unless="${trend.empty}"><canvas id="trend" aria-label="Demand, collection and waste by date" role="img"></canvas></div>
+      <div hidden th:each="r : ${trend}" th:data-day="${r.day}" th:data-demand="${r.demand}" th:data-collected="${r.collected}" th:data-waste="${r.waste}"></div>
+      <p class="empty" th:if="${trend.empty}"><i class="bi bi-graph-up-arrow"></i>No sessions in this period.</p>
+    </section>
+    <section class="panel mint"><h2 th:text="${'Last ' + days + ' days'}"></h2>
+      <p><i class="bi bi-star-fill"></i> Student rating</p>
+      <b th:text="${summary.rating == null ? 'No ratings' : summary.rating + ' / 5'}"></b>
+      <hr><p><i class="bi bi-recycle"></i> Food waste</p>
+      <b th:text="${summary.waste == null ? 'No records' : summary.waste + '%'}"></b>
+    </section>
+    <section th:replace="~{fragments/common :: demand}"></section>
+    <section class="panel"><h2>Complaints</h2><b th:text="${summary.complaints}"></b> open
+      <p th:if="${complaints.empty}" class="empty"><i class="bi bi-chat-square-text"></i>No complaints received.</p>
+      <div class="between" th:each="c : ${complaints}"><span class="pill" th:text="${c.state}"></span><strong th:text="${c.amount}"></strong></div>
+    </section>
+  </div>
+  <section th:replace="~{fragments/common :: activity}"></section>
+</main>
+</body></html>

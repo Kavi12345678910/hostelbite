@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Sign in')}"></head>
+<body class="login">
+<main class="split">
+  <section class="photo">
+    <div th:replace="~{fragments/common :: brand}"></div>
+    <div class="pitch"><h2>Better meals.<br><span>Less waste.</span></h2>
+      <p>Plan your meals, check the menu and collect your food with a quick QR scan.</p></div>
+  </section>
+  <section class="access">
+    <div class="formbox">
+      <div class="eyebrow"><span></span> Hostel dining portal</div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your HostelBite account.</p>
+      <div role="alert" class="notice error" th:if="${param.error}">Sign-in failed. Check your details or try again later. After five failed attempts, wait 15 minutes.</div>
+      <div role="status" class="notice" th:if="${param.logout}">You’ve signed out successfully.</div>
+      <form th:action="@{/login}" method="post" id="loginForm">
+        <label for="email">Email address</label>
+        <div class="field"><i class="bi bi-envelope"></i>
+          <input id="email" type="email" name="username" required maxlength="254" autocomplete="username" placeholder="you@college.edu"></div>
+        <label for="password">Password</label>
+        <div class="field"><i class="bi bi-lock"></i>
+          <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+          <button id="reveal" type="button" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+        <div class="options"><label><input type="checkbox" name="remember-me"> Remember me</label>
+          <button type="button" id="help">Forgot password?</button></div>
+        <button class="primary" type="submit">Sign in <i class="bi bi-arrow-right"></i></button>
+      </form>
+      <div class="support"><i class="bi bi-shield-check"></i> Secure access for students, staff and admins</div>
+    </div>
+    <footer>Digital Hostel Food Management System</footer>
+  </section>
+</main>
+<dialog id="recovery" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Need a password reset?</h2>
+  <p>Contact your hostel administrator with your college ID. Never share your current password or a sign-in code.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+</body></html>
