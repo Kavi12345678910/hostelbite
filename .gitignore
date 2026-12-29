@@ -1,0 +1,11 @@
+/target/
+/.idea/
+/.vscode/
+*.iml
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*firebase*.json
+*service-account*.json
