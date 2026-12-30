@@ -42,6 +42,10 @@ class BrowserTest {
                 created.add(account.getUserId());
             }
             addMeals(created, sessions);
+            db.update("""
+                UPDATE meal_sessions SET start_time='00:00:01',qr_start_time='00:00:01',
+                    end_time='23:59:59',qr_end_time='23:59:59' WHERE session_id=?
+                """,sessions.getLast());
             var future=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).plusWeeks(1);
             db.update("""
                 INSERT INTO meal_sessions (meal_type_id,meal_date,start_time,end_time,selection_deadline,qr_start_time,qr_end_time)
@@ -60,7 +64,8 @@ class BrowserTest {
                   WHEN 'Lunch' THEN JSON_ARRAY('Lemon rice','Raita') ELSE JSON_ARRAY('Chapati','Dal') END,
                   'PUBLISHED',?,NOW() FROM meal_sessions JOIN meal_types USING(meal_type_id) WHERE meal_date=?
                 """,created.get(2),open);
-            var process = new ProcessBuilder("node","src/test/browser/portal.cjs").inheritIO();
+            var process = new ProcessBuilder("node","src/test/browser/portal.cjs")
+                    .redirectErrorStream(true).redirectOutput(new java.io.File("target/browser.log"));
             process.environment().keySet().removeIf(k -> k.startsWith("DB_") || k.startsWith("HOSTEL_"));
             process.environment().put("BROWSER_PASSWORD",password);
             process.environment().put("BROWSER_RUN",run);
@@ -77,7 +82,7 @@ class BrowserTest {
                 created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"new"+run+"@example.test"));
             }
             for (var id : sessions) {
-                for (String table : java.util.List.of("meal_attendance","meal_selections","food_menus",
+                for (String table : java.util.List.of("meal_attendance","qr_sessions","meal_selections","food_menus",
                         "food_wastage","feedback","meal_sessions")) {
                     db.update("DELETE FROM " + table + " WHERE session_id=?",id);
                 }

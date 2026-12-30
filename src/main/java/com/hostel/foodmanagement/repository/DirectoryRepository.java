@@ -65,7 +65,8 @@ public class DirectoryRepository {
                 LEFT JOIN meal_attendance a ON a.student_id=p.student_id AND a.session_id=m.session_id
                 LEFT JOIN meal_selections s ON s.student_id=p.student_id AND s.session_id=m.session_id
                 """ : """
-                FROM staff p JOIN meal_attendance a ON a.verified_by=p.staff_id
+                FROM meal_attendance a LEFT JOIN qr_sessions qr ON qr.qr_id=a.qr_id
+                JOIN staff p ON p.staff_id=COALESCE(a.verified_by,qr.generated_by)
                 JOIN meal_sessions m ON m.session_id=a.session_id
                 LEFT JOIN meal_selections s ON s.student_id=a.student_id AND s.session_id=m.session_id
                 """;

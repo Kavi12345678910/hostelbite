@@ -11,6 +11,7 @@ fs.mkdirSync(folder,{recursive:true});
     const page = await browser.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];
+    let pass;
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror',e => errors.push(e.message));
     page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
@@ -95,6 +96,36 @@ fs.mkdirSync(folder,{recursive:true});
         if (width <= 900) await page.click('#navToggle');
         await page.goto(base+'/profile');
         await capture('profile-'+role);
+        if (role!=='admin') {
+          await page.goto(base+'/'+role+'/collection');
+          await page.click('#issue button');
+          await page.waitForSelector('#qr:visible');
+          await page.evaluate(()=>document.querySelector('#qr').decode());
+          await capture(role+'-collection');
+          if (role==='student') {
+            if (width===1440) {
+              await page.evaluate(()=>{
+                navigator.mediaDevices.getUserMedia=async ()=>{ throw new DOMException('Denied','NotAllowedError'); };
+              });
+              await page.click('#camera');
+              assert.match(await page.innerText('#cameraMessage'),/Camera unavailable/);
+            }
+            pass=await page.evaluate(()=>{
+              const canvas=document.createElement('canvas');
+              canvas.width=canvas.height=360;
+              canvas.getContext('2d').drawImage(document.querySelector('#qr'),0,0);
+              return canvas.toDataURL();
+            });
+          } else {
+            await page.selectOption('#manual select',{index:1});
+            await page.fill('#manual [name=reason]','Camera not available');
+            await page.evaluate(()=>{window.confirm=()=>false;});
+            await page.click('#manual button');
+            assert.equal(await page.locator('#manual').count(),1);
+            await page.click('#revoke button');
+            await page.waitForSelector('[role=status]');
+          }
+        }
         if (role === 'admin') {
           for (const section of ['students','staff']) {
             await page.goto(base+'/admin/'+section);
@@ -143,6 +174,36 @@ fs.mkdirSync(folder,{recursive:true});
         assert.ok(!(await page.context().cookies()).some(c => c.name === 'remember-me'));
       }
     }
+    await page.fill('#email','staff'+process.env.BROWSER_RUN+'@example.test');
+    await page.fill('#password',process.env.BROWSER_PASSWORD);
+    await page.click('[type=submit]');
+    await page.waitForURL(base+'/staff/dashboard');
+    await page.goto(base+'/staff/collection');
+    await page.evaluate(data=>{
+      navigator.mediaDevices.getUserMedia=async ()=>{
+        const image=new Image();
+        const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
+        image.src=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+        await image.decode();
+        URL.revokeObjectURL(image.src);
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=360;
+        const stream=canvas.captureStream(10);
+        const draw=()=>canvas.getContext('2d').drawImage(image,0,0);
+        draw();
+        setInterval(draw,100);
+        return stream;
+      };
+    },pass);
+    await page.click('#camera');
+    await page.waitForSelector('[role=status], [role=alert]',{timeout:10000}).catch(async err=>{
+      console.error(await page.innerText('main'),errors);
+      throw err;
+    });
+    assert.equal(await page.locator('[role=alert]').count(),0,await page.innerText('main'));
+    assert.match(await page.innerText('[role=status]'),/Dinner collected.*Meera Patel/);
+    assert.equal(await page.locator('#manual').count(),0);
+    await page.screenshot({path:`${folder}/verified-320.png`,fullPage:true});
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

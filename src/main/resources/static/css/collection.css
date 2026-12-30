@@ -1,0 +1,13 @@
+.collect .foodHeading h2{font-size:28px;margin:6px 0;color:white}
+.collect .panel p{margin:12px 0 18px;color:var(--muted)}
+.collect .panel{min-width:0;overflow-wrap:anywhere}
+.viewfinder{display:grid;place-items:center;min-height:215px;position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(circle,#165e4a,#05392f)}
+.viewfinder i{font-size:80px;color:#c2f8d4}
+.viewfinder video{width:100%;max-height:340px}
+.viewfinder video:not([hidden])+i{display:none}
+.passPanel{text-align:center;background:linear-gradient(#edfff6,white)}
+.passPanel #qr{width:min(100%,300px);height:auto;border-radius:16px}
+.collect #timer{font-weight:700;color:#824300}
+.collect #revoke{margin-top:12px}
+.collect #cameraMessage{font-size:14px}
+.collect .primary{white-space:normal}

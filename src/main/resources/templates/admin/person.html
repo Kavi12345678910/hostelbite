@@ -27,7 +27,7 @@
     <button class="primary" th:text="${id==null?'Create account':'Save changes'}"></button>
   </form>
   <th:block th:if="${id!=null}">
-    <section class="panel"><h2 th:text="${students?'Meal history':'Manual verification history'}"></h2>
+    <section class="panel"><h2 th:text="${students?'Meal history':'Verification history'}"></h2>
       <p th:if="${history.empty}">No records yet.</p>
       <div class="meal" th:each="h:${history}"><strong th:text="${h.day+' · '+h.meal}"></strong>
         <div><span th:text="${h.state}"></span><small th:if="${h.method}" th:text="${h.method+' · '+h.collected}"></small>

@@ -4,6 +4,7 @@ import com.hostel.foodmanagement.dto.SelectionForm;
 import com.hostel.foodmanagement.entity.Account;
 import com.hostel.foodmanagement.repository.*;
 import com.hostel.foodmanagement.service.MealService;
+import com.hostel.foodmanagement.service.CollectionService;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
@@ -28,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MealWorkflowTest {
     @Autowired JdbcTemplate db;
     @Autowired MealRepository meals;
+    @Autowired CollectionRepository collections;
+    @Autowired DirectoryRepository audit;
     @Autowired MenuRepository menus;
     @Autowired AccountRepository accounts;
     @Autowired PasswordEncoder encoder;
@@ -74,6 +77,126 @@ class MealWorkflowTest {
 
     private SelectionForm choice(String before,String after) {
         return new SelectionForm(date,List.of(session),List.of(before),List.of(after));
+    }
+
+    private long server() {
+        long staff=account("Server",Account.Role.STAFF,encoder.encode(password));
+        db.update("INSERT INTO staff(user_id,employee_id,designation) VALUES (?,'VERIFY1','Chef')",staff);
+        return staff;
+    }
+
+    private CollectionService counter(String time) {
+        return new CollectionService(collections,audit,
+                Clock.fixed(date.atTime(LocalTime.parse(time)).atZone(clock.getZone()).toInstant(),clock.getZone()));
+    }
+
+    @Test
+    void counterCodeSupportsMultipleResidentsButOnlyOneCollectionEach() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        at("06:30").save(second,choice("NONE","SELECTED"));
+        var desk=counter("08:00");
+        var code=desk.issue(staff,session,true);
+        assertThat(desk.scan(first,session,code.value(),false)).contains("Asha");
+        assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("Already collected");
+        assertThatThrownBy(()->desk.manual(staff,session,meals.studentId(first),"Retry")).hasMessageContaining("Already collected");
+        assertThat(desk.scan(second,session,code.value(),false)).contains("Arun");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM meal_attendance WHERE qr_id=?",Integer.class,code.id())).isEqualTo(2);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='COUNTER_SCANNED' AND entity_id=?",
+                Integer.class,code.id())).isEqualTo(2);
+    }
+
+    @Test
+    void counterRotationRevocationAndExactExpiry() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        var desk=counter("08:01");
+        var old=desk.issue(staff,session,true);
+        var current=desk.issue(staff,session,true);
+        assertThatThrownBy(()->desk.scan(first,session,old.value(),false)).hasMessageContaining("expired");
+        desk.revoke(staff,session,current.id());
+        assertThatThrownBy(()->desk.scan(first,session,current.value(),false)).hasMessageContaining("expired");
+        var last=desk.issue(staff,session,true);
+        assertThatThrownBy(()->counter("08:02").scan(first,session,last.value(),false)).hasMessageContaining("expired");
+        collections.expire(date.atTime(8,2));
+        assertThat(db.queryForObject("SELECT qr_status FROM qr_sessions WHERE qr_id=?",String.class,last.id())).isEqualTo("EXPIRED");
+        assertThat(counter("08:59:50").issue(staff,session,true).seconds()).isEqualTo(10);
+    }
+
+    @Test
+    void studentPassIsBoundToMealAndLeavesCounterActive() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        var desk=counter("08:15");
+        var shared=desk.issue(staff,session,true);
+        var pass=desk.issue(first,session,false);
+        assertThatThrownBy(()->desk.scan(first,session,pass.value(),false)).hasMessageContaining("counter code");
+        assertThatThrownBy(()->desk.scan(staff,session,shared.value(),true)).hasMessageContaining("student pass");
+        assertThat(desk.scan(staff,session,pass.value(),true)).contains("Asha");
+        assertThatThrownBy(()->desk.scan(staff,session,pass.value(),true)).hasMessageContaining("Already collected");
+        assertThat(db.queryForObject("SELECT qr_id FROM qr_sessions WHERE active_session=?",Long.class,session)).isEqualTo(shared.id());
+        assertThat(collections.recent(session).getFirst()).containsEntry("method","QR");
+        assertThat(meals.roster(date,null).stream().filter(r->"COLLECTED".equals(r.get("state"))).findFirst().orElseThrow())
+                .containsEntry("operator_name","Server");
+        assertThat(audit.history(staff,Account.Role.STAFF).getFirst()).containsEntry("method","QR");
+    }
+
+    @Test
+    void anotherMealCannotRedeemEitherQrFormat() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        var desk=counter("08:10");
+        var pass=desk.issue(first,session,false);
+        var code=desk.issue(staff,session,true);
+        db.update("""
+            INSERT INTO meal_sessions(meal_type_id,meal_date,start_time,end_time,selection_deadline,qr_start_time,qr_end_time)
+            SELECT meal_type_id,?,'08:00','09:00',?,'08:00','09:00' FROM meal_types WHERE meal_name='Lunch'
+            """,date,date.atTime(7,0));
+        long other=db.queryForObject("""
+            SELECT session_id FROM meal_sessions JOIN meal_types USING(meal_type_id) WHERE meal_date=? AND meal_name='Lunch'
+            """,Long.class,date);
+        db.update("""
+            INSERT INTO food_menus(session_id,food_items,publication_status,published_by,published_at)
+            SELECT ?,food_items,'PUBLISHED',published_by,published_at FROM food_menus WHERE session_id=?
+            """,other,session);
+        meals.choose(meals.studentId(first),other,"SELECTED");
+        assertThatThrownBy(()->desk.scan(staff,other,pass.value(),true)).hasMessageContaining("wrong meal");
+        assertThatThrownBy(()->desk.scan(first,other,code.value(),false)).hasMessageContaining("Invalid");
+        assertThat(collections.recent(other)).isEmpty();
+    }
+
+    @Test
+    void manualRequiresEligibleStudentActiveWindowAndReason() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        at("06:30").save(second,choice("NONE","SKIPPED"));
+        long id=meals.studentId(first);
+        var desk=counter("08:00");
+        assertThatThrownBy(()->desk.manual(staff,session,id,"  ")).hasMessageContaining("reason");
+        assertThatThrownBy(()->desk.issue(second,session,false)).hasMessageContaining("eligible");
+        assertThatThrownBy(()->desk.manual(staff,session,meals.studentId(second),"No phone")).hasMessageContaining("eligible");
+        for (String time:List.of("07:59:59","09:00")) {
+            assertThatThrownBy(()->counter(time).manual(staff,session,id,"No phone")).hasMessageContaining("window");
+            assertThatThrownBy(()->counter(time).issue(first,session,false)).hasMessageContaining("window");
+        }
+        assertThat(desk.manual(staff,session,id," No phone ")).contains("Asha");
+        assertThat(collections.recent(session).getFirst()).containsEntry("reason","No phone").containsEntry("method","MANUAL");
+        at("09:01").processSessions();
+        assertThat(at("09:01").history(first,YearMonth.from(date),null,null).get("rate")).isEqualTo("100%");
+    }
+
+    @Test
+    void blockedAccountsAndUnpublishedMealsCannotCollect() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        var desk=counter("08:20");
+        var code=desk.issue(staff,session,true);
+        db.update("UPDATE users SET account_status='INACTIVE' WHERE user_id=?",first);
+        assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("eligible");
+        db.update("UPDATE users SET account_status='ACTIVE' WHERE user_id=?",first);
+        db.update("UPDATE food_menus SET publication_status='DRAFT' WHERE session_id=?",session);
+        assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("unavailable");
+        assertThat(collections.recent(session)).isEmpty();
     }
 
     @Test
@@ -148,6 +271,9 @@ class MealWorkflowTest {
         var auth=(org.springframework.mock.web.MockHttpSession)login.getRequest().getSession(false);
         mvc.perform(post("/student/selection").session(auth)).andExpect(status().isForbidden());
         mvc.perform(get("/staff/demand").session(auth)).andExpect(status().isForbidden());
+        mvc.perform(post("/staff/collection/manual").session(auth).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/student/collection/code").session(auth)).andExpect(status().isForbidden());
+        mvc.perform(get("/student/collection").session(auth)).andExpect(status().isOk());
         mvc.perform(get("/student/history").param("month","2092-01").session(auth)).andExpect(status().isOk());
         mvc.perform(post("/student/selection").session(auth).with(csrf()).param("studentId",""+meals.studentId(second))
                 .param("date",date.toString()).param("session",""+session).param("original","NONE").param("decision","SELECTED"))

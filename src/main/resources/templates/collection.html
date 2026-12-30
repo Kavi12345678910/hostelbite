@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal collection')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage collect" th:with="base=${'/'+role+'/collection'}">
+  <header class="between">
+    <div><div class="eyebrow" th:text="${#temporals.format(day,'EEEE, d MMMM yyyy')+' · IST'}"></div>
+      <h1 th:text="${staff?'Verify meals':'Collect meal'}"></h1></div>
+    <a class="outline" th:href="${staff?'/staff/attendance':'/student/history'}"><i class="bi bi-clock-history"></i> View history</a>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <div class="actions">
+    <a th:each="w:${windows}" th:href="@{${base}(session=${w.id})}" th:class="${meal!=null and meal.id==w.id?'primary':'outline'}"
+       th:text="${w.meal}"></a>
+    <a class="outline" th:href="${base}"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+  </div>
+  <section class="panel" th:if="${meal==null}">
+    <h2>No more collections scheduled today</h2>
+    <p>Check the food menu for upcoming meals.</p><a class="outline" th:href="${'/'+role+'/menu'}">Food menu</a>
+  </section>
+  <th:block th:if="${meal!=null}">
+    <section class="between foodHeading">
+      <div><div class="eyebrow" th:text="${open?'Collection open':'Collection closed'}"></div>
+        <h2 th:text="${meal.meal}"></h2>
+        <span th:text="${#temporals.format(meal.start,'h:mm a')+' – '+#temporals.format(meal.end,'h:mm a')}"></span></div>
+    </section>
+    <p class="notice" th:unless="${open}">Refresh during the collection window to verify this meal.</p>
+    <p class="notice" th:if="${open and !staff and pending.empty and success==null}">No pending selection. Check your meal history for today's status.</p>
+    <div class="layout" th:if="${open and (staff or !pending.empty)}">
+      <section class="panel scanPanel">
+        <h2 th:text="${staff?'Scan student pass':'Scan counter code'}"></h2>
+        <p th:text="${staff?'Check the student’s identity before scanning. A valid scan records collection immediately.':'Scan the code at the serving counter to confirm collection.'}"></p>
+        <div class="viewfinder">
+          <video playsinline muted hidden></video>
+          <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
+        </div>
+        <p id="cameraMessage" aria-live="polite">Camera stays off until you start scanning.</p>
+        <form id="scan" method="post" th:action="@{${base+'/scan'}}">
+          <input type="hidden" name="session" th:value="${meal.id}">
+          <input type="hidden" name="token">
+          <button type="button" id="camera" class="primary"><i class="bi bi-camera"></i> Start camera</button>
+        </form>
+      </section>
+      <section class="panel passPanel">
+        <h2 th:text="${staff?'Counter QR':'My meal pass'}"></h2>
+        <p th:text="${staff?'Display this code for students to scan. A new code replaces the previous counter code.':'Show this pass to staff instead of scanning the counter code. Keep it private.'}"></p>
+        <form id="issue" method="post" th:action="@{${base+'/code'}}">
+          <input type="hidden" name="session" th:value="${meal.id}">
+          <img id="qr" hidden alt="Meal collection QR">
+          <p id="timer" aria-live="polite">Valid for up to 60 seconds.</p>
+          <button class="primary"><i class="bi bi-qr-code"></i> <span th:text="${staff?'Generate code':'Show my pass'}"></span></button>
+        </form>
+        <form th:if="${staff}" hidden id="revoke" method="post" th:action="@{/staff/collection/revoke}">
+          <input type="hidden" name="session" th:value="${meal.id}">
+          <input type="hidden" name="code">
+          <button class="outline">Revoke code</button>
+        </form>
+      </section>
+    </div>
+    <th:block th:if="${staff}">
+      <form class="panel" th:if="${open and !pending.empty}" id="manual" method="post" th:action="@{/staff/collection/manual}"
+            data-confirm="Have you checked this student's ID and handed over the meal?">
+        <h2>Manual verification</h2><p>Use when scanning is unavailable. Check the student’s ID first.</p>
+        <input type="hidden" name="session" th:value="${meal.id}">
+        <div class="fields">
+          <label>Pending student<select name="student" required><option value="">Choose a student</option>
+            <option th:each="p:${pending}" th:value="${p.id}" th:text="${p.roll+' · '+p.name}"></option>
+          </select></label>
+          <label>Reason<input name="reason" required maxlength="500" placeholder="e.g. Camera unavailable"></label>
+        </div>
+        <button class="primary">Confirm collection</button>
+      </form>
+      <section class="panel"><h2>Recent collections</h2>
+        <p th:if="${recent.empty}">No collections recorded for this meal yet.</p>
+        <div class="meal" th:each="r:${recent}">
+          <div class="stretch"><strong th:text="${r.name+' · '+r.roll}"></strong><small th:text="${r.reason}"></small></div>
+          <div><span class="pill" th:text="${r.method}"></span><small th:text="${r.moment}"></small></div>
+        </div>
+      </section>
+    </th:block>
+  </th:block>
+</main><script src="/vendor/jsQR.js"></script><script src="/js/collection.js"></script></body></html>

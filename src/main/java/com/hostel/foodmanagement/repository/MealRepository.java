@@ -85,11 +85,15 @@ public class MealRepository {
                 COALESCE(s.selection_status,'NOT_SELECTED') AS choice,
                 CASE WHEN a.collection_status IS NOT NULL THEN a.collection_status
                      WHEN s.selection_status='SELECTED' THEN 'PENDING' ELSE 'NOT_DUE' END AS state,
-                a.verification_method AS method,TIME_FORMAT(a.collected_at,'%h:%i %p') AS time
+                a.verification_method AS method,TIME_FORMAT(a.collected_at,'%h:%i %p') AS time,
+                verifier.full_name AS operator_name,a.verification_reason AS reason
             FROM meal_sessions m JOIN meal_types t USING(meal_type_id)
             JOIN food_menus f USING(session_id) CROSS JOIN students p JOIN users u ON p.user_id=u.user_id
             LEFT JOIN meal_selections s ON s.student_id=p.student_id AND s.session_id=m.session_id
             LEFT JOIN meal_attendance a ON a.student_id=p.student_id AND a.session_id=m.session_id
+            LEFT JOIN qr_sessions qr ON qr.qr_id=a.qr_id
+            LEFT JOIN staff operator_staff ON operator_staff.staff_id=COALESCE(a.verified_by,qr.generated_by)
+            LEFT JOIN users verifier ON verifier.user_id=operator_staff.user_id
             WHERE m.meal_date=? AND (? IS NULL OR m.meal_type_id=?)
               AND f.publication_status='PUBLISHED' AND m.session_status NOT IN ('CANCELLED','DISABLED')
               AND ((u.account_status='ACTIVE' AND u.created_at<=TIMESTAMP(m.meal_date,m.end_time))

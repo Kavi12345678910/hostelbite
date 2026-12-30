@@ -53,7 +53,7 @@ public class SecurityConfig {
             .logout(out -> out.logoutSuccessUrl("/login?logout").deleteCookies("JSESSIONID"))
             .sessionManagement(session -> session.sessionFixation(fix -> fix.changeSessionId()))
             .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(
-                    "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")));
+                    "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")));
 
         // Check live permissions even when the browser still has a valid session.
         http.addFilterAfter((request, response, chain) -> {

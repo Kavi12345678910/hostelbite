@@ -65,7 +65,7 @@ Stop a previous launcher with Ctrl+C and run `start-admin.ps1` without `-FirstAd
 | Page | How to use it |
 |---|---|
 | `/admin/students` | Search by name, email or roll number. Filter by hostel, department or status. Add a student or select Manage to see details and history. |
-| `/admin/staff` | Search by name, email or employee ID. Manage staff status, details, passwords and manual verification history. |
+| `/admin/staff` | Search by name, email or employee ID. Manage staff status, details, passwords and verification history. |
 | `/profile` | View your own details, update a phone number or change your password and sign out. |
 | `/admin/timings` | Set default start/end times, selection lead and reminder values by meal. Existing sessions keep their schedules. |
 | `/admin/menu` | Navigate weeks, select a date or switch views. Choose Add menu, enter one dish per line, and review the preview. Save a draft or publish. |
@@ -117,7 +117,34 @@ A job runs on startup and every 30 seconds after the previous run. It closes end
 published sessions and records MISSED for selected students without attendance.
 Disabled and cancelled sessions are excluded. The attendance percentage is
 collected / (collected + missed); pending and skipped meals are not counted.
-QR and manual collection controls are part of Phase 5.
+
+## Phase 5: verify collection
+
+Use **Collect meal** (`/student/collection`) or **Verify meals** (`/staff/collection`).
+Pick the published meal for today. The QR start is inclusive and the end is
+exclusive, in Asia/Kolkata. These limits also apply to manual entry.
+
+* **Student pass:** the student selects Show my pass. Staff check identity and
+  start the camera to scan it. A successful scan records collection immediately.
+* **Counter code:** staff select Generate code and display it at the counter.
+  Each eligible student can scan it once from their own account. Generating a
+  replacement invalidates the previous counter code. Revoke code stops it early.
+* **Manual:** staff check ID, choose a pending student, enter a reason and
+  confirm collection. The staff identity, reason and time are stored.
+
+Both QR formats use random opaque tokens valid for at most 60 seconds, capped
+at the meal's QR end. Only hashes are stored in MySQL. The bounded student
+pass cache is local to one application instance. Restarting invalidates outstanding
+student passes; a student can generate a fresh one. A scanned pass produces a
+consumed QR receipt linked to the scanning staff member. Collection writes lock
+the meal and recheck active enrollment, selection and attendance before recording.
+Do not share live QR screenshots: a counter code does not prove physical presence.
+
+Camera access needs permission and a secure browser context. Loopback works
+on the configured PC. For separate phones use a trusted HTTPS deployment;
+the default launcher listens on the PC's loopback interface only. Frames are
+decoded locally with jsQR; only the token is submitted. ZXing renders QR images.
+See [Phase 5 acceptance checks](docs/phase-5-checks.md).
 
 ## Fresh installation
 
@@ -137,7 +164,7 @@ QR and manual collection controls are part of Phase 5.
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.4.0-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.5.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview
@@ -202,7 +229,7 @@ See [Phase 4 acceptance checks](docs/phase-4-checks.md) for a walkthrough.
 
 ### Local assets
 
-Bootstrap 5, Bootstrap Icons, Chart.js and Plus Jakarta Sans are served locally
+Bootstrap 5, Bootstrap Icons, Chart.js, jsQR 1.4.0 and Plus Jakarta Sans are served locally
 with licenses in `src/main/resources/static/vendor`. Food photos:
 [dining](https://images.unsplash.com/photo-1585937421612-70a008356fbe) and
 [salad](https://images.unsplash.com/photo-1512621776951-a57141f2eefd) from Unsplash.

@@ -39,7 +39,10 @@
         <td><strong th:text="${r.name}"></strong><small th:text="${r.roll}"></small></td>
         <td th:text="${r.hostel+' · '+r.room}"></td><td th:text="${r.meal}"></td>
         <td><span th:class="${'pill '+s}" th:text="${#strings.replace(s,'_',' ')}"></span></td>
-        <td th:if="${attendance}" th:text="${r.time==null?'—':r.time+' · '+r.method}"></td>
+        <td th:if="${attendance}"><span th:text="${r.time==null?'—':r.time+' · '+r.method}"></span>
+          <small th:if="${r.operator_name}" th:text="${r.operator_name}"></small>
+          <small th:if="${role=='admin' and r.reason!=null}" th:text="${r.reason}"></small>
+        </td>
       </tr></tbody>
     </table>
   </section>
