@@ -161,6 +161,39 @@ class ManagementTest {
     }
 
     @Test
+    void plannerAndEditorAllowTodayAfterDefaultStart() throws Exception {
+        var now=menus.now();
+        var today=now.toLocalDate();
+        long type=db.queryForObject("SELECT meal_type_id FROM meal_types WHERE meal_name='Dinner'",Long.class);
+        db.update("UPDATE meal_types SET default_start='00:00:00' WHERE meal_type_id=?",type);
+        boolean possible=now.isBefore(today.atTime(23,58));
+        var html=mvc.perform(get("/admin/menu").session(admin).param("view","day"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html.contains("Choose a later start today")).isEqualTo(possible);
+        mvc.perform(get("/admin/menu/edit").session(admin).param("date",today.toString()).param("type",""+type))
+                .andExpect(status().isOk()).andExpect(model().attribute("editable",possible))
+                .andExpect(model().attribute("suggested",possible));
+    }
+
+    @Test
+    void emptySlotCanBeScheduledAfterDefaultTimeButExistingServiceLocks() {
+        var day=menus.now().toLocalDate().plusDays(2);
+        long type=db.queryForObject("SELECT meal_type_id FROM meal_types WHERE meal_name='Dinner'",Long.class);
+        var evening=day.atTime(21,15);
+        var empty=menus.slot(day,type);
+        assertThat(empty.editable(evening)).isTrue();
+        var later=empty.suggestedSchedule(evening);
+        assertThat(later.deadline()).isAfter(evening);
+        assertThat(later.start()).isEqualTo(LocalTime.of(21,30));
+        assertThat(later.qrStart()).isEqualTo(later.start());
+        assertThat(later.qrEnd()).isEqualTo(later.end());
+        assertThat(empty.suggestedSchedule(day.atTime(23,50)).end()).isEqualTo(LocalTime.of(23,59));
+        assertThat(empty.editable(day.atTime(23,58))).isFalse();
+        menus.save(actor,edit(later,"PUBLISH","Noodles"));
+        assertThat(menus.slot(day,type).editable(day.atTime(later.start()))).isFalse();
+    }
+
+    @Test
     void rejectsHistoricalMealsAndInvalidQrWindows() {
         long type=db.queryForObject("SELECT MIN(meal_type_id) FROM meal_types",Long.class);
         var old=menus.slot(menus.now().toLocalDate().minusDays(1),type);

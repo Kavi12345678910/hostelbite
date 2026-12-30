@@ -40,7 +40,7 @@
       <div class="between"><strong th:text="${m.meal}"></strong>
         <span th:if="${admin}" class="pill" th:classappend="${m.badge()}" th:text="${m.badge()}"></span></div>
       <th:block th:if="${admin or m.available()}">
-        <small th:text="${m.start+' – '+m.end}"></small>
+        <small th:text="${m.id==null and m.editable(now) and !m.date.atTime(m.start).isAfter(now)?'Choose a later start today':m.start+' – '+m.end}"></small>
         <p th:text="${#strings.replace(m.items, '&#10;', ' · ')}"></p>
         <small th:text="${m.description}"></small>
       </th:block>

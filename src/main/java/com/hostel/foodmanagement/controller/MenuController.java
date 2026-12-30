@@ -37,8 +37,11 @@ public class MenuController {
     String edit(@RequestAttribute Account account,@RequestParam LocalDate date,@RequestParam long type,Model model) {
         PortalController.navigation(account,model,"menu");
         var slot=service.slot(date,type);
-        model.addAttribute("slot",slot);
-        model.addAttribute("editable",slot.editable(service.now()));
+        var now=service.now();
+        var suggested=slot.suggestedSchedule(now);
+        model.addAttribute("slot",suggested);
+        model.addAttribute("suggested",!suggested.equals(slot));
+        model.addAttribute("editable",slot.editable(now));
         return "admin/meal";
     }
 

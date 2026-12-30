@@ -9,6 +9,7 @@
   </header>
   <div th:replace="~{fragments/common :: alerts}"></div>
   <p class="notice" th:unless="${editable}">This meal is locked.</p>
+  <p class="notice" th:if="${suggested}">The default deadline has passed. Review the suggested times below before publishing. They apply only to this meal.</p>
   <form method="post" th:action="@{/admin/menu}" th:if="${editable}">
     <input type="hidden" name="date" th:value="${m.date}"><input type="hidden" name="type" th:value="${m.type}">
     <input type="hidden" name="revision" th:value="${m.revision}">
