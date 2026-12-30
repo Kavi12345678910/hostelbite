@@ -159,6 +159,12 @@ fs.mkdirSync(folder,{recursive:true});
             for (const [key,value] of Object.entries(fields)) await page.fill(`[name=${key}]`,value);
             await page.click('.panel button.primary');
             await page.waitForSelector('[role=status]');
+            await page.goto(base+'/admin/students/new');
+            const walk={fullName:'Nila Roy',email:'walk'+process.env.BROWSER_RUN+'@example.test',phone:'9000000001',
+              code:'MCA-WALK',department:'MCA',year:'2026',hostel:'North',room:'120',password:process.env.BROWSER_PASSWORD};
+            for (const [key,value] of Object.entries(walk)) await page.fill(`[name=${key}]`,value);
+            await page.click('.panel button.primary');
+            await page.waitForSelector('[role=status]');
           }
         } else {
           await page.goto(base+'/'+role+'/menu');
@@ -179,7 +185,7 @@ fs.mkdirSync(folder,{recursive:true});
     await page.click('[type=submit]');
     await page.waitForURL(base+'/staff/dashboard');
     await page.goto(base+'/staff/collection');
-    await page.evaluate(data=>{
+    const camera = async data=>{
       navigator.mediaDevices.getUserMedia=async ()=>{
         const image=new Image();
         const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
@@ -194,7 +200,8 @@ fs.mkdirSync(folder,{recursive:true});
         setInterval(draw,100);
         return stream;
       };
-    },pass);
+    };
+    await page.evaluate(camera,pass);
     await page.click('#camera');
     await page.waitForSelector('[role=status], [role=alert]',{timeout:10000}).catch(async err=>{
       console.error(await page.innerText('main'),errors);
@@ -202,8 +209,41 @@ fs.mkdirSync(folder,{recursive:true});
     });
     assert.equal(await page.locator('[role=alert]').count(),0,await page.innerText('main'));
     assert.match(await page.innerText('[role=status]'),/Dinner collected.*Meera Patel/);
-    assert.equal(await page.locator('#manual').count(),0);
+    assert.doesNotMatch(await page.innerText('#manual'),/Meera Patel/);
     await page.screenshot({path:`${folder}/verified-320.png`,fullPage:true});
+    await page.click('#issue button');
+    await page.waitForSelector('#qr:visible');
+    await page.click('.qrSettings summary');
+    await page.click('.qrSettings button');
+    await page.waitForSelector('#qr:visible');
+    const counter=await page.evaluate(async ()=>{
+      const img=document.querySelector('#qr');
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=360;
+      canvas.getContext('2d').drawImage(img,0,0);
+      return canvas.toDataURL();
+    });
+    await page.click('#navToggle');
+    await page.click('.signout');
+    await page.waitForURL(base+'/login?logout');
+    await page.fill('#email','walk'+process.env.BROWSER_RUN+'@example.test');
+    await page.fill('#password',process.env.BROWSER_PASSWORD);
+    await page.click('[type=submit]');
+    await page.waitForURL(base+'/student/dashboard');
+    await page.goto(base+'/student/collection');
+    await page.evaluate(camera,counter);
+    await page.click('#camera');
+    await page.click('#cancelScan');
+    assert.match(await page.innerText('#cameraMessage'),/No collection recorded/);
+    await page.click('#camera');
+    await page.waitForSelector('#confirmScan:visible');
+    await page.screenshot({path:`${folder}/confirm-320.png`,fullPage:true});
+    await page.click('[name=confirmed]');
+    await page.waitForSelector('[role=status]');
+    assert.match(await page.innerText('[role=status]'),/Dinner collected.*Nila Roy/);
+    await page.goto(base+'/student/history');
+    assert.match(await page.innerText('tbody'),/COLLECTED/);
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

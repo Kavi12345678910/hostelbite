@@ -80,6 +80,7 @@ class BrowserTest {
                 db.update("DELETE r FROM notification_recipients r JOIN notifications n USING(notification_id) WHERE n.created_by=?",admin);
                 db.update("DELETE FROM notifications WHERE created_by=?",admin);
                 created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"new"+run+"@example.test"));
+                created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"walk"+run+"@example.test"));
             }
             for (var id : sessions) {
                 for (String table : java.util.List.of("meal_attendance","qr_sessions","meal_selections","food_menus",

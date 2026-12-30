@@ -6,6 +6,8 @@ import com.hostel.foodmanagement.entity.Account;
 import com.hostel.foodmanagement.service.CollectionService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.time.LocalTime;
+import jakarta.servlet.http.HttpSession;
 import javax.imageio.ImageIO;
 import org.springframework.http.*;
 import org.springframework.stereotype.Controller;
@@ -29,7 +31,7 @@ public class CollectionController {
     }
 
     @PostMapping({"/student/collection/code","/staff/collection/code"})
-    ResponseEntity<?> code(@RequestAttribute Account account,@RequestParam long session)
+    ResponseEntity<?> code(@RequestAttribute Account account,@RequestParam long session,HttpSession http)
             throws java.io.IOException,com.google.zxing.WriterException {
         try {
             var code=service.issue(account.getUserId(),session,staff(account));
@@ -39,6 +41,7 @@ public class CollectionController {
                 image.setRGB(x,y,matrix.get(x,y)?0:0xffffff);
             var out=new ByteArrayOutputStream();
             ImageIO.write(image,"png",out);
+            if (staff(account)) http.setAttribute("counter:"+session,new Display(code.id(),out.toByteArray()));
             return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore())
                     .header("X-Code-Id",Long.toString(code.id()))
                     .header("X-Seconds",Long.toString(code.seconds())).body(out.toByteArray());
@@ -47,13 +50,35 @@ public class CollectionController {
         }
     }
 
+    private record Display(long id,byte[] image) {}
+
+    @GetMapping("/staff/collection/display")
+    ResponseEntity<byte[]> display(@RequestParam long session,HttpSession http) {
+        if (http.getAttribute("counter:"+session) instanceof Display code
+                && Long.valueOf(code.id()).equals(service.activeCode(session)))
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                    .header("X-Code-Id",Long.toString(code.id())).body(code.image());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping({"/student/collection/scan","/staff/collection/scan"})
     String scan(@RequestAttribute Account account,@RequestParam long session,@RequestParam String token,
-                RedirectAttributes flash) {
+                @RequestParam(defaultValue="false") boolean confirmed,RedirectAttributes flash) {
         try {
+            if (!staff(account) && !confirmed) throw new IllegalArgumentException("Confirm collection before submitting.");
             flash.addFlashAttribute("success",service.scan(account.getUserId(),session,token,staff(account)));
         } catch (IllegalArgumentException e) { flash.addFlashAttribute("problem",e.getMessage()); }
         return (staff(account)?"redirect:/staff":"redirect:/student")+"/collection?session="+session;
+    }
+
+    @PostMapping({"/staff/collection/window","/admin/collection/window"})
+    String window(@RequestAttribute Account account,@RequestParam long session,@RequestParam LocalTime start,
+                  @RequestParam LocalTime end,RedirectAttributes flash) {
+        try {
+            service.changeWindow(account.getUserId(),session,start,end,staff(account));
+            flash.addFlashAttribute("success","QR validity updated.");
+        } catch (IllegalArgumentException e) { flash.addFlashAttribute("problem",e.getMessage()); }
+        return staff(account)?"redirect:/staff/collection?session="+session:"redirect:/admin/menu?view=day";
     }
 
     @PostMapping("/staff/collection/manual")

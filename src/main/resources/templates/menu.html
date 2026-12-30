@@ -47,7 +47,18 @@
       <p th:if="${!admin and !m.available()}" th:text="${m.badge()=='CANCELLED'?'Cancelled':'Menu unavailable'}"></p>
       <a th:if="${admin and m.editable(now)}" th:href="@{/admin/menu/edit(date=${m.date},type=${m.type})}"
           th:text="${m.id==null?'+ Add menu':'Edit meal'}"></a>
-      <small th:if="${admin and !m.editable(now)}">Locked</small>
+      <th:block th:if="${admin and !m.editable(now)}">
+        <details th:if="${m.available() and m.date.atTime(m.end).isAfter(now) and m.state!='CLOSED'}">
+          <summary>Edit QR validity</summary>
+          <form method="post" th:action="@{/admin/collection/window}">
+            <input type="hidden" name="session" th:value="${m.id}">
+            <label>QR opens<input type="time" name="start" required th:min="${m.start}" th:max="${m.end}" th:value="${m.qrStart}"></label>
+            <label>QR closes<input type="time" name="end" required th:min="${m.start}" th:max="${m.end}" th:value="${m.qrEnd}"></label>
+            <button class="primary">Save QR times</button>
+          </form>
+        </details>
+        <small th:unless="${m.available() and m.date.atTime(m.end).isAfter(now) and m.state!='CLOSED'}">Locked</small>
+      </th:block>
     </article>
   </section>
 </main></body></html>

@@ -122,22 +122,35 @@ collected / (collected + missed); pending and skipped meals are not counted.
 
 Use **Collect meal** (`/student/collection`) or **Verify meals** (`/staff/collection`).
 Pick the published meal for today. The QR start is inclusive and the end is
-exclusive, in Asia/Kolkata. These limits also apply to manual entry.
+exclusive, in Asia/Kolkata. The default QR window spans the full meal.
+Staff can change **Edit QR validity** before or during today's service. Admins
+use the meal editor before service or **Edit QR validity** on the active meal
+in Menu planner. Times must stay inside service hours. Changing the end time
+updates an active counter code; closing the window invalidates it. Generate
+a new counter code if reopening after expiry or revocation.
 
 * **Student pass:** the student selects Show my pass. Staff check identity and
   start the camera to scan it. A successful scan records collection immediately.
 * **Counter code:** staff select Generate code and display it at the counter.
-  Each eligible student can scan it once from their own account. Generating a
+  Each active student scans from their own account and chooses **Confirm
+  collection** or **Cancel**. Only confirmation records attendance. Generating a
   replacement invalidates the previous counter code. Revoke code stops it early.
-* **Manual:** staff check ID, choose a pending student, enter a reason and
-  confirm collection. The staff identity, reason and time are stored.
+* **Manual:** during service, even if the QR window is closed, staff check ID,
+  choose an unserved student, enter a reason and confirm collection. The staff
+  identity, reason and time are stored. Students can show their details from
+  the manual verification section but cannot mark themselves served manually.
 
-Both QR formats use random opaque tokens valid for at most 60 seconds, capped
-at the meal's QR end. Only hashes are stored in MySQL. The bounded student
+Collection is available to all active students, including walk-ins and those
+who previously skipped. This records actual attendance without rewriting
+advance choices or demand. Only one collection per student and meal is allowed.
+
+Both QR formats use random opaque tokens valid through the configured QR
+window. Only hashes are stored in MySQL. The staff session retains its current
+counter image for redisplay while the code remains active. The bounded student
 pass cache is local to one application instance. Restarting invalidates outstanding
 student passes; a student can generate a fresh one. A scanned pass produces a
 consumed QR receipt linked to the scanning staff member. Collection writes lock
-the meal and recheck active enrollment, selection and attendance before recording.
+the meal and recheck active enrollment, time and attendance before recording.
 Do not share live QR screenshots: a counter code does not prove physical presence.
 
 Camera access needs permission and a secure browser context. Loopback works
@@ -164,7 +177,7 @@ See [Phase 5 acceptance checks](docs/phase-5-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.5.1-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.5.2-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

@@ -11,3 +11,7 @@
 .collect #revoke{margin-top:12px}
 .collect #cameraMessage{font-size:14px}
 .collect .primary{white-space:normal}
+.qrSettings summary,.manualLink{font-weight:700;color:var(--action)}
+.qrSettings button,.manualLink,#confirmScan .actions{margin-top:16px}
+.manualLink{display:inline-block}
+#manual:target,#confirmScan{background:var(--mint);border-radius:16px;padding:20px}

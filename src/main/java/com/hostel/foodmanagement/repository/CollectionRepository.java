@@ -11,16 +11,19 @@ public class CollectionRepository {
     private final JdbcTemplate db;
     public CollectionRepository(JdbcTemplate db) { this.db=db; }
 
-    public record Window(long id,String meal,LocalDateTime start,LocalDateTime end) {}
+    public record Window(long id,String meal,LocalDateTime start,LocalDateTime end,
+                         LocalDateTime serviceStart,LocalDateTime serviceEnd) {}
     public record Resident(long id,String name,String roll) {}
     private static final String WINDOWS="""
         SELECT m.session_id,t.meal_name,TIMESTAMP(m.meal_date,m.qr_start_time),
-               TIMESTAMP(m.meal_date,m.qr_end_time)
+               TIMESTAMP(m.meal_date,m.qr_end_time),TIMESTAMP(m.meal_date,m.start_time),
+               TIMESTAMP(m.meal_date,m.end_time)
         FROM meal_sessions m JOIN meal_types t USING(meal_type_id) JOIN food_menus f USING(session_id)
         WHERE m.session_status IN ('SCHEDULED','ACTIVE') AND f.publication_status='PUBLISHED'
         """;
     private static final RowMapper<Window> WINDOW=(r,i)->new Window(r.getLong(1),r.getString(2),
-            r.getObject(3,LocalDateTime.class),r.getObject(4,LocalDateTime.class));
+            r.getObject(3,LocalDateTime.class),r.getObject(4,LocalDateTime.class),
+            r.getObject(5,LocalDateTime.class),r.getObject(6,LocalDateTime.class));
 
     public List<Window> today(LocalDate date) {
         return db.query(WINDOWS+" AND m.meal_date=? ORDER BY m.start_time",WINDOW,date);
@@ -40,10 +43,9 @@ public class CollectionRepository {
     }
 
     private static final String PENDING="""
-        SELECT p.student_id,u.full_name,p.roll_number FROM meal_selections s
-        JOIN students p USING(student_id) JOIN users u USING(user_id)
-        LEFT JOIN meal_attendance a USING(student_id,session_id)
-        WHERE s.session_id=? AND s.selection_status='SELECTED' AND u.account_status='ACTIVE'
+        SELECT p.student_id,u.full_name,p.roll_number FROM students p JOIN users u USING(user_id)
+        LEFT JOIN meal_attendance a ON a.student_id=p.student_id AND a.session_id=?
+        WHERE u.role='STUDENT' AND u.account_status='ACTIVE'
         AND a.attendance_id IS NULL
         """;
     public List<Resident> pending(long session,Long user) {
@@ -55,7 +57,22 @@ public class CollectionRepository {
         return db.query(PENDING+" AND IF(? IS NULL,u.user_id=?,p.student_id=?) FOR UPDATE",
                 (r,i)->new Resident(r.getLong(1),r.getString(2),r.getString(3)),session,student,user,student)
                 .stream().findFirst().orElseThrow(()->new IllegalArgumentException(
-                        "Already collected or no eligible selection for this meal."));
+                        "Already collected or student account is inactive."));
+    }
+
+    public void changeWindow(long session,LocalDateTime start,LocalDateTime end,LocalDateTime now) {
+        db.update("UPDATE meal_sessions SET qr_start_time=?,qr_end_time=? WHERE session_id=?",
+                start.toLocalTime(),end.toLocalTime(),session);
+        // Never resurrect a previously expired or revoked code.
+        if (!end.isAfter(now) || start.isAfter(now)) revoke(session,null,now);
+        else db.update("""
+            UPDATE qr_sessions SET expires_at=? WHERE active_session=? AND expires_at>?
+            """,end,session,now);
+    }
+
+    public Long activeCode(long session,LocalDateTime now) {
+        return db.queryForObject("SELECT MAX(qr_id) FROM qr_sessions WHERE active_session=? AND expires_at>?",
+                Long.class,session,now);
     }
 
     public void expire(LocalDateTime now) {

@@ -117,10 +117,28 @@ class MealWorkflowTest {
         desk.revoke(staff,session,current.id());
         assertThatThrownBy(()->desk.scan(first,session,current.value(),false)).hasMessageContaining("expired");
         var last=desk.issue(staff,session,true);
-        assertThatThrownBy(()->counter("08:02").scan(first,session,last.value(),false)).hasMessageContaining("expired");
-        collections.expire(date.atTime(8,2));
+        assertThat(last.seconds()).isEqualTo(59*60);
+        assertThat(counter("08:50").scan(first,session,last.value(),false)).contains("Asha");
+        collections.expire(date.atTime(9,0));
         assertThat(db.queryForObject("SELECT qr_status FROM qr_sessions WHERE qr_id=?",String.class,last.id())).isEqualTo("EXPIRED");
         assertThat(counter("08:59:50").issue(staff,session,true).seconds()).isEqualTo(10);
+    }
+
+    @Test
+    void liveWindowChangesApplyToExistingCodeAndWalkIns() {
+        long staff=server();
+        var service=counter("08:05");
+        var code=service.issue(staff,session,true);
+        assertThatThrownBy(()->service.changeWindow(staff,session,LocalTime.of(7,55),LocalTime.of(9,0),true))
+                .hasMessageContaining("within service");
+        service.changeWindow(staff,session,LocalTime.of(8,0),LocalTime.of(8,15),true);
+        assertThat(counter("08:10").issue(first,session,false).seconds()).isEqualTo(300);
+        counter("08:11").changeWindow(staff,session,LocalTime.of(8,0),LocalTime.of(8,45),true);
+        assertThat(counter("08:30").scan(first,session,code.value(),false)).contains("Asha");
+        assertThat(meals.decisions(meals.studentId(first),date)).isEmpty();
+        assertThatThrownBy(()->counter("08:45").scan(second,session,code.value(),false)).hasMessageContaining("window");
+        assertThat(counter("08:46").manual(staff,session,meals.studentId(second),"Scan failed")).contains("Arun");
+        assertThat(collections.pending(session,null)).isEmpty();
     }
 
     @Test
@@ -173,8 +191,7 @@ class MealWorkflowTest {
         long id=meals.studentId(first);
         var desk=counter("08:00");
         assertThatThrownBy(()->desk.manual(staff,session,id,"  ")).hasMessageContaining("reason");
-        assertThatThrownBy(()->desk.issue(second,session,false)).hasMessageContaining("eligible");
-        assertThatThrownBy(()->desk.manual(staff,session,meals.studentId(second),"No phone")).hasMessageContaining("eligible");
+        assertThatThrownBy(()->desk.manual(staff,session,-1,"No phone")).hasMessageContaining("inactive");
         for (String time:List.of("07:59:59","09:00")) {
             assertThatThrownBy(()->counter(time).manual(staff,session,id,"No phone")).hasMessageContaining("window");
             assertThatThrownBy(()->counter(time).issue(first,session,false)).hasMessageContaining("window");
@@ -192,7 +209,7 @@ class MealWorkflowTest {
         var desk=counter("08:20");
         var code=desk.issue(staff,session,true);
         db.update("UPDATE users SET account_status='INACTIVE' WHERE user_id=?",first);
-        assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("eligible");
+        assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("inactive");
         db.update("UPDATE users SET account_status='ACTIVE' WHERE user_id=?",first);
         db.update("UPDATE food_menus SET publication_status='DRAFT' WHERE session_id=?",session);
         assertThatThrownBy(()->desk.scan(first,session,code.value(),false)).hasMessageContaining("unavailable");
@@ -273,6 +290,10 @@ class MealWorkflowTest {
         mvc.perform(get("/staff/demand").session(auth)).andExpect(status().isForbidden());
         mvc.perform(post("/staff/collection/manual").session(auth).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post("/student/collection/code").session(auth)).andExpect(status().isForbidden());
+        mvc.perform(post("/student/collection/scan").session(auth).with(csrf())
+                .param("session",""+session).param("token","not-confirmed"))
+                .andExpect(flash().attribute("problem","Confirm collection before submitting."));
+        mvc.perform(post("/staff/collection/window").session(auth).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/student/collection").session(auth)).andExpect(status().isOk());
         mvc.perform(get("/student/history").param("month","2092-01").session(auth)).andExpect(status().isOk());
         mvc.perform(post("/student/selection").session(auth).with(csrf()).param("studentId",""+meals.studentId(second))
