@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal timings')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage">
+  <header><div class="eyebrow">Service schedule · IST</div><h1>Meal timings</h1></header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <p>Defaults apply to newly planned meals. Adjust existing dates and QR windows in the <a href="/admin/menu">menu planner</a>.</p>
+  <form th:each="t:${types}" class="panel timing" th:action="@{/admin/timings}" method="post">
+    <input type="hidden" name="type" th:value="${t.meal_type_id}">
+    <h2><i class="bi bi-clock"></i> <span th:text="${t.meal_name}"></span></h2>
+    <div class="fields">
+      <label>Start<input name="start" type="time" required th:value="${t.default_start}"></label>
+      <label>End<input name="end" type="time" required th:value="${t.default_end}"></label>
+      <label>Selection closes (minutes before start)<input type="number" name="lead" min="0" max="10080" required th:value="${t.selection_lead_minutes}"></label>
+      <label>Reminder (minutes before start)<input type="number" name="reminder" min="0" max="1440" required th:value="${t.reminder_minutes}"></label>
+    </div>
+    <div class="between"><label><input type="checkbox" name="enabled" value="true" th:checked="${t.reminders_enabled}"> Enable reminders</label>
+      <button class="primary" th:text="${'Save '+t.meal_name}"></button></div>
+  </form>
+</main></body></html>

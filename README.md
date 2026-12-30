@@ -1,8 +1,8 @@
 # Digital Hostel Food Management System
 
 MCA project for advance meal selection, collection verification and food waste tracking.
-Phase 2 adds HostelBite, a Spring Security sign-in portal and three read-only
-MySQL-backed dashboards. Account administration and meal entry start in Phase 3.
+HostelBite provides Spring Security sign-in, three role dashboards, student and staff
+directories, personal profiles, meal timings and a weekly menu planner backed by MySQL.
 
 ## Run on the configured Windows machine
 
@@ -50,9 +50,44 @@ headers only behind a trusted proxy.
 BCrypt cost 12. Five failed attempts lock the account for 15 minutes. Sessions
 expire after 30 minutes idle. Remember me is optional for seven days; use only on
 private devices. Inactive accounts lose dashboard access on the next request.
-Password help is guidance; administrator resets and forced changes are pending.
+After verifying the user's identity, administrators can set a temporary password.
+The user must replace it at sign-in. Previous sessions are rejected on their next
+request. Passwords are never displayed in the directory or sent through notifications.
 Dashboard buttons are limited to available functions. Staff updates are periodic,
 not push-based. Empty panels indicate absent database records.
+
+## Phase 3: manage residents, staff and meals
+
+The existing Phase 1 database is sufficient. Keep the current administrator account.
+Stop a previous launcher with Ctrl+C and run `start-admin.ps1` without `-FirstAdmin`.
+
+| Page | How to use it |
+|---|---|
+| `/admin/students` | Search by name, email or roll number. Filter by hostel, department or status. Add a student or select Manage to see details and history. |
+| `/admin/staff` | Search by name, email or employee ID. Manage staff status, details, passwords and manual verification history. |
+| `/profile` | View your own details, update a phone number or change your password and sign out. |
+| `/admin/timings` | Set default start/end times, selection lead and reminder values by meal. Existing sessions keep their schedules. |
+| `/admin/menu` | Navigate weeks, select a date or switch views. Choose Add menu, enter one dish per line, and review the preview. Save a draft or publish. |
+| `/student/menu`, `/staff/menu` | View released menus by day or week, jump to a date and filter by meal. |
+
+Administrator forms POST to `/admin/{students|staff}/save` and
+`/admin/{students|staff}/{id}/reset` using the **user ID**. Self-service forms
+POST to `/profile` and `/profile/password`. Use 7–15 phone digits, optionally
+preceded by +. Email addresses, roll numbers and employee IDs must be unique.
+
+The meal editor (`/admin/menu/edit?date=YYYY-MM-DD&type=ID`) submits to
+`/admin/menu`. Start must be in the future. All service and QR times refer to
+the same day in Asia/Kolkata. The selection deadline can be on a previous date.
+Check the calculated deadline before publishing, especially for same-day meals.
+The QR window must fall inside service hours. Adjust individual dated sessions
+in this editor; `/admin/timings` supplies defaults for new slots.
+
+**Publish week** (`POST /admin/menu/publish`) publishes only upcoming, enabled drafts
+in the Monday–Sunday week. Single publication and week publication write in-app
+updates to active students' inboxes. Published menus require explicit republication
+when edited. Disable temporarily to hide a session, or cancel to retain the row
+and remove it from service. Started and closed sessions cannot be edited.
+Automatic reminder dispatch and browser push are scheduled for Phase 7.
 
 ## Fresh installation
 
@@ -72,7 +107,7 @@ not push-based. Empty panels indicate absent database records.
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.1.0-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.3.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview
@@ -104,13 +139,19 @@ run in rolled-back transactions against the test schema. Reports are in
 `target/surefire-reports/`.
 
 - Connection refused: verify the server and port with `SELECT VERSION(), @@port;` in Workbench.
+  On the configured Windows computer run `Get-Service MYSQL80`; if stopped, run
+  `Start-Service MYSQL80` from an administrator PowerShell. The separate `MySQL`
+  service uses a different database directory.
 - Access denied: check account, schema grants, TLS and environment variables.
 - Missing table: apply both scripts to the correct schema before starting.
 - Java release 21 unsupported: check `.\mvnw.cmd -version` and `JAVA_HOME`.
 - A generic login error can indicate a wrong password, temporary lock or disabled account.
 
 `AuthenticationTest` covers role boundaries, CSRF, account lockout, session revocation,
-remember-me and admin initialization. To also run the Chrome suite, use an otherwise
+remember-me and admin initialization. `ManagementTest` covers account creation,
+duplicate identifiers, access changes, password rotation, menu publication,
+student visibility, notification delivery, schedule validation and historical locks.
+To also run the Chrome suite, use an otherwise
 empty isolated test schema with only the three seeded meal types. Install Chrome and
 Node.js and run in PowerShell:
 

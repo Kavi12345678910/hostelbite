@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Account details')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage" th:with="students=${section=='students'},base=${'/admin/'+section}">
+  <header><a th:href="${base}"><i class="bi bi-arrow-left"></i> Directory</a>
+    <h1 th:text="${id==null?(students?'New student':'New staff member'):person.fullName}"></h1></header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <form class="panel" method="post" th:action="${base+'/save'}" th:attr="data-confirm=${id!=null?'Save changes to this account, including its access status?':null}">
+    <h2>Account details</h2>
+    <input type="hidden" name="id" th:if="${id!=null}" th:value="${id}">
+    <div class="fields">
+      <label>Full name<input name="fullName" th:value="${person.fullName}" required maxlength="150"></label>
+      <label>Email address<input name="email" type="email" th:value="${person.email}" required maxlength="254"></label>
+      <label>Phone<input name="phone" type="tel" pattern="\+?[0-9]{7,15}" th:value="${person.phone}" required></label>
+      <label><span th:text="${students?'Roll number':'Employee ID'}"></span><input name="code" th:value="${person.code}" required maxlength="50"></label>
+      <th:block th:if="${students}">
+        <label>Department<input name="department" th:value="${person.department}" required maxlength="100"></label>
+        <label>Academic year<input name="year" th:value="${person.year}" required maxlength="30"></label>
+        <label>Hostel name<input name="hostel" th:value="${person.hostel}" required maxlength="100"></label>
+        <label>Room number<input name="room" th:value="${person.room}" required maxlength="20"></label>
+      </th:block>
+      <label th:unless="${students}">Designation<input name="designation" th:value="${person.designation}" required maxlength="100"></label>
+      <label>Account status<select name="status"><option value="ACTIVE">Active</option><option value="INACTIVE" th:selected="${#strings.toString(person.status)=='INACTIVE'}">Inactive</option></select></label>
+      <label th:if="${id==null}">Initial password<input type="password" name="password" minlength="12" autocomplete="new-password" required placeholder="12+ characters, max 72 bytes"></label>
+    </div>
+    <button class="primary" th:text="${id==null?'Create account':'Save changes'}"></button>
+  </form>
+  <th:block th:if="${id!=null}">
+    <section class="panel"><h2 th:text="${students?'Meal history':'Manual verification history'}"></h2>
+      <p th:if="${history.empty}">No records yet.</p>
+      <div class="meal" th:each="h:${history}"><strong th:text="${h.day+' · '+h.meal}"></strong>
+        <div><span th:text="${h.state}"></span><small th:if="${h.method}" th:text="${h.method+' · '+h.collected}"></small>
+          <small th:unless="${students}" th:text="${h.reason}"></small></div></div>
+    </section>
+    <details class="panel"><summary>Reset password</summary>
+      <p>Verify the account holder’s identity first. Share the temporary password privately. They must change it before using their dashboard.</p>
+      <form method="post" th:action="${base+'/'+id+'/reset'}" data-confirm="Reset this password and revoke existing access?">
+        <label>Temporary password<input type="password" name="temporary" required minlength="12" autocomplete="new-password"></label>
+        <button class="primary">Reset password</button>
+      </form>
+    </details>
+  </th:block>
+</main></body></html>

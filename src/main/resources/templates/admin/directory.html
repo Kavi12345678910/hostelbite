@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Account directory')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage" th:with="students=${section=='students'},base=${'/admin/'+section}">
+  <header class="between"><div><div class="eyebrow">People / Directory</div>
+    <h1 th:text="${students?'Students':'Staff'}"></h1></div>
+    <a class="primary" th:href="${base+'/new'}"><i class="bi bi-person-plus"></i><span th:text="${students?'Add student':'Add staff'}"></span></a>
+  </header>
+  <form class="filters panel" method="get" th:action="${base}">
+    <label>Search<input name="q" type="search" maxlength="254" th:value="${param.q}" th:placeholder="${students?'Name, email or roll number':'Name, email or employee ID'}"></label>
+    <th:block th:if="${students}">
+      <label>Hostel<select name="hostel"><option value="">All hostels</option><option th:each="h:${hostels}" th:text="${h}" th:selected="${h==param.hostel?.get(0)}"></option></select></label>
+      <label>Department<select name="department"><option value="">All departments</option><option th:each="d:${departments}" th:text="${d}" th:selected="${d==param.department?.get(0)}"></option></select></label>
+    </th:block>
+    <label>Status<select name="status"><option value="">Any status</option><option value="ACTIVE" th:selected="${param.status?.get(0)=='ACTIVE'}">Active</option><option value="INACTIVE" th:selected="${param.status?.get(0)=='INACTIVE'}">Inactive</option></select></label>
+    <button class="outline"><i class="bi bi-funnel"></i>Filter</button><a class="outline" th:href="${base}">Clear</a>
+  </form>
+  <section class="panel">
+    <h2 th:text="${total+(total==1?' matching account':' matching accounts')}"></h2>
+    <p class="empty" th:if="${rows.empty}"><i class="bi bi-person-plus"></i>No accounts found. Add a person or clear your filters.</p>
+    <table th:unless="${rows.empty}"><thead><tr><th>Name</th><th th:text="${students?'Roll number':'Employee ID'}"></th>
+      <th th:text="${students?'Residence':'Designation'}"></th><th>Status</th><th>Details</th></tr></thead>
+      <tbody><tr th:each="p:${rows}">
+        <td><div class="who"><span class="avatar" th:text="${#strings.substring(p.fullName,0,1)}"></span>
+          <div><strong th:text="${p.fullName}"></strong><small th:text="${p.email}"></small></div></div></td>
+        <td th:text="${p.code}"></td>
+        <td><span th:text="${students?p.hostel+' · '+p.room:p.designation}"></span><small th:if="${students}" th:text="${p.department}"></small></td>
+        <td><span class="pill" th:classappend="${p.status}" th:text="${p.status}"></span></td>
+        <td><a class="outline" th:href="${base+'/'+p.id}">Manage <i class="bi bi-chevron-right"></i></a></td>
+      </tr></tbody>
+    </table>
+    <div class="between pager">
+      <a th:if="${page>1}" th:href="@{${base}(page=${page-1},q=${param.q},status=${param.status},hostel=${param.hostel},department=${param.department})}">Previous</a>
+      <small th:text="${'Page '+page+' of '+pages}"></small>
+      <a th:if="${page<pages}" th:href="@{${base}(page=${page+1},q=${param.q},status=${param.status},hostel=${param.hostel},department=${param.department})}">Next</a>
+    </div>
+  </section>
+</main></body></html>

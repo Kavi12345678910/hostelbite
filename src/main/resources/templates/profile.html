@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('My profile')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage">
+  <header class="panel mint"><span class="eyebrow" th:text="${role+' profile'}"></span><h1 th:text="${name}"></h1>
+    <p th:text="${email}"></p>
+    <strong th:if="${person.code}" th:text="${person.code}"></strong>
+    <p th:if="${person.hostel}" th:text="${person.department+' · '+person.year+' · '+person.hostel+' · Room '+person.room}"></p>
+    <p th:text="${person.designation}"></p>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <p class="notice" th:if="${required}">Your password was reset. Change it now to access your dashboard.</p>
+  <form class="panel" th:unless="${required}" th:action="@{/profile}" method="post">
+    <h2>Contact details</h2><label>Phone number<input type="tel" name="phone" th:value="${person.phone}" pattern="\+?[0-9]{7,15}" required></label>
+    <button class="primary">Update phone</button>
+  </form>
+  <form class="panel" th:action="@{/profile/password}" method="post">
+    <h2>Change password</h2><p>Use at least 12 characters and no more than 72 UTF-8 bytes.</p>
+    <div class="fields">
+      <label>Current password<input name="current" type="password" required autocomplete="current-password"></label>
+      <label>New password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+      <label>Repeat new password<input name="confirm" type="password" required minlength="12" autocomplete="new-password"></label>
+    </div>
+    <button class="primary">Change password &amp; sign out</button>
+  </form>
+</main></body></html>

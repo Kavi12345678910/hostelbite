@@ -35,12 +35,13 @@ public class SecurityConfig {
                 .requestMatchers("/student/**", "/api/student/**").hasRole("STUDENT")
                 .requestMatchers("/staff/**", "/api/staff/**").hasRole("STAFF")
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/").authenticated()
+                .requestMatchers("/", "/profile", "/profile/password").authenticated()
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginPage("/login")
                 .successHandler((request, response, auth) -> {
                     accounts.signedIn(auth.getName());
-                    response.sendRedirect(home(auth));
+                    response.sendRedirect(accounts.find(auth.getName()).orElseThrow().isPasswordChangeRequired()
+                            ? "/profile" : home(auth));
                 })
                 .failureHandler((request, response, error) -> {
                     accounts.failed(request.getParameter("username"));
@@ -59,12 +60,18 @@ public class SecurityConfig {
             var req = (jakarta.servlet.http.HttpServletRequest) request;
             var res = (jakarta.servlet.http.HttpServletResponse) response;
             var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-            if (auth != null && auth.isAuthenticated()) {
+            String path = req.getServletPath();
+            if (auth != null && auth.isAuthenticated() && !path.matches("/(css|images|vendor|js)/.*")) {
                 var current = accounts.find(auth.getName());
-                if (current.isEmpty() || !current.get().isActive() || current.get().isPasswordChangeRequired()
-                        || auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_" + current.get().getRole()))) {
+                if (current.isEmpty() || !(auth.getPrincipal() instanceof PortalUser user) || !user.matches(current.get())) {
                     new SecurityContextLogoutHandler().logout(req, res, auth);
                     res.sendRedirect("/login?error");
+                    return;
+                }
+                if (current.get().isPasswordChangeRequired()
+                        && !("/profile".equals(req.getRequestURI()) && "GET".equals(req.getMethod()))
+                        && !"/profile/password".equals(req.getRequestURI()) && !"/error".equals(req.getRequestURI())) {
+                    res.sendRedirect("/profile");
                     return;
                 }
                 req.setAttribute("account", current.get());

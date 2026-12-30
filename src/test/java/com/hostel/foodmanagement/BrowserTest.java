@@ -42,14 +42,27 @@ class BrowserTest {
                 created.add(account.getUserId());
             }
             addMeals(created, sessions);
+            var future=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).plusWeeks(1);
+            db.update("""
+                INSERT INTO meal_sessions (meal_type_id,meal_date,start_time,end_time,selection_deadline,qr_start_time,qr_end_time)
+                SELECT meal_type_id,?,default_start,default_end,?,default_start,default_end FROM meal_types WHERE meal_name='Lunch'
+                """,future,future.atStartOfDay());
+            sessions.add(db.queryForObject("SELECT session_id FROM meal_sessions JOIN meal_types USING(meal_type_id) WHERE meal_date=? AND meal_name='Lunch'",Long.class,future));
             var process = new ProcessBuilder("node","src/test/browser/portal.cjs").inheritIO();
             process.environment().keySet().removeIf(k -> k.startsWith("DB_") || k.startsWith("HOSTEL_"));
             process.environment().put("BROWSER_PASSWORD",password);
             process.environment().put("BROWSER_RUN",run);
             process.environment().put("BROWSER_PORT",String.valueOf(port));
+            process.environment().put("BROWSER_DATE",future.toString());
             assertThat(process.start().waitFor()).isZero();
         } finally {
             // Only the temporary accounts created by this run, in the test schema.
+            if (created.size()==3) {
+                var admin=created.get(2);
+                db.update("DELETE r FROM notification_recipients r JOIN notifications n USING(notification_id) WHERE n.created_by=?",admin);
+                db.update("DELETE FROM notifications WHERE created_by=?",admin);
+                created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"new"+run+"@example.test"));
+            }
             for (var id : sessions) {
                 for (String table : java.util.List.of("meal_attendance","meal_selections","food_menus",
                         "food_wastage","feedback","meal_sessions")) {

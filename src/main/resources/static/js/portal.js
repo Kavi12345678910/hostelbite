@@ -1,4 +1,26 @@
 const byId = id => document.getElementById(id);
+document.addEventListener('submit', event => {
+    const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
+    if (message && !window.confirm(message)) event.preventDefault();
+});
+document.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-category]').forEach(item => item.classList.toggle('on',item===button));
+    document.querySelectorAll('[data-meal]').forEach(slot => {
+        slot.hidden = button.dataset.category !== 'all' && button.dataset.category !== slot.dataset.meal;
+    });
+}));
+if (byId('items')) {
+    const preview = () => {
+        const dishes = byId('items').value.split('\n').map(line => line.trim()).filter(Boolean);
+        byId('preview').replaceChildren(...Array.from(new Set(dishes), dish => {
+            const li = document.createElement('li');
+            li.textContent = dish;
+            return li;
+        }));
+    };
+    preview();
+    byId('items').addEventListener('input',preview);
+}
 byId('reveal')?.addEventListener('click', function () {
     const show = byId('password').type === 'password';
     byId('password').type = show ? 'text' : 'password';

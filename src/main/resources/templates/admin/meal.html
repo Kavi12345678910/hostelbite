@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Edit meal')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage" th:with="m=${slot}">
+  <header><a th:href="@{/admin/menu(date=${m.date})}"><i class="bi bi-arrow-left"></i> Menu planner</a>
+    <h1 th:text="${m.meal+' · '+#temporals.format(m.date,'d MMM yyyy')}"></h1>
+    <span class="pill" th:text="${m.badge()}"></span>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <p class="notice" th:unless="${editable}">This meal is locked.</p>
+  <form method="post" th:action="@{/admin/menu}" th:if="${editable}">
+    <input type="hidden" name="date" th:value="${m.date}"><input type="hidden" name="type" th:value="${m.type}">
+    <input type="hidden" name="revision" th:value="${m.revision}">
+    <div class="layout">
+      <section class="panel"><h2>What’s cooking?</h2>
+        <p th:if="${m.state=='DISABLED'}">Enable the session before editing it.</p>
+        <label>Dishes · one per line<textarea rows="5" id="items" name="items" required maxlength="3030" placeholder="Rice&#10;Dal&#10;Raita" th:text="${m.items}"></textarea></label>
+        <label>Notes<textarea rows="2" name="description" maxlength="500" th:text="${m.description}"></textarea></label>
+      </section>
+      <section class="panel mint"><h2>Menu preview</h2>
+        <strong th:text="${m.meal}"></strong><ul id="preview"></ul>
+      </section>
+    </div>
+    <section class="panel schedule"><h2>Service hours · IST</h2>
+      <div class="fields">
+        <label>Start<input type="time" name="start" required th:value="${m.start}"></label>
+        <label>End<input type="time" name="end" required th:value="${m.end}"></label>
+        <label>QR opens<input type="time" name="qrStart" required th:value="${m.qrStart}"></label>
+        <label>QR closes<input type="time" name="qrEnd" required th:value="${m.qrEnd}"></label>
+        <label>Selection deadline<input type="datetime-local" name="deadline" required th:value="${m.deadline}"></label>
+      </div>
+      <div class="actions">
+        <th:block th:unless="${m.state=='DISABLED'}">
+          <button class="primary" name="action" value="PUBLISH" data-confirm="Publish this menu and notify students?">Publish menu</button>
+          <button th:unless="${m.published()}" class="outline" name="action" value="DRAFT">Save draft</button>
+        </th:block>
+        <th:block th:if="${m.id!=null and m.state!='CANCELLED'}">
+          <button class="outline" name="action" th:value="${m.state=='DISABLED'?'ENABLE':'DISABLE'}" formnovalidate data-confirm="Change this session’s availability? Unsaved edits will be lost." th:text="${m.state=='DISABLED'?'Enable session':'Disable session'}"></button>
+          <button class="outline text-danger" name="action" value="CANCEL" formnovalidate data-confirm="Cancel this meal?">Cancel meal</button>
+        </th:block>
+      </div>
+    </section>
+  </form>
+</main></body></html>

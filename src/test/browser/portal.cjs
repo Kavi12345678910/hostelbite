@@ -11,12 +11,14 @@ fs.mkdirSync(folder,{recursive:true});
     const page = await browser.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];
+    page.on('dialog', dialog => dialog.accept());
     page.on('pageerror',e => errors.push(e.message));
     page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
     for (const [width,height] of [[1440,960],[768,1024],[390,844],[320,720]]) {
       await page.setViewportSize({width,height});
       const capture = async name => {
         await page.evaluate(() => document.fonts.ready);
+        console.log('Checking', name,width);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,`${name} overflow ${width}`);
         await page.screenshot({path:`${folder}/${name}-${width}.png`,fullPage:true});
       };
@@ -54,6 +56,51 @@ fs.mkdirSync(folder,{recursive:true});
         await page.click('nav a[href="#meals"]');
         await page.click('.heading a');
         await page.waitForSelector('h1');
+        if (width <= 900) await page.click('#navToggle');
+        await page.goto(base+'/profile');
+        await capture('profile-'+role);
+        if (role === 'admin') {
+          for (const section of ['students','staff']) {
+            await page.goto(base+'/admin/'+section);
+            await capture(section+'-list');
+            await page.fill('[name=q]',section==='staff'?'Arun':'Meera');
+            await page.click('.filters button');
+            await page.click('td a');
+            await capture(section+'-detail');
+            await page.goto(base+'/admin/'+section+'/new');
+            await capture(section+'-new');
+          }
+          await page.goto(base+'/admin/timings');
+          await capture('timings');
+          await page.click('.timing button');
+          await page.waitForSelector('[role=status]');
+          await page.goto(base+'/admin/menu?date='+process.env.BROWSER_DATE);
+          await capture('planner');
+          await page.getByText('+ Add menu',{exact:true}).first().click();
+          assert.equal(await page.inputValue('[name=revision]'),'');
+          await page.goBack();
+          await page.getByText('Edit meal',{exact:true}).first().click();
+          await page.fill('#items','Lemon rice\nCucumber raita');
+          await capture('editor');
+          await page.click('[value=DRAFT]');
+          await page.waitForSelector('[role=status]');
+          if (width===320) {
+            await page.click('form[action="/admin/menu/publish"] button');
+            await page.waitForSelector('.PUBLISHED');
+            await page.goto(base+'/admin/staff/new');
+            const fields={fullName:'Ravi Kumar',email:'new'+process.env.BROWSER_RUN+'@example.test',phone:'9000000000',code:process.env.BROWSER_RUN,designation:'Cook',password:process.env.BROWSER_PASSWORD};
+            for (const [key,value] of Object.entries(fields)) await page.fill(`[name=${key}]`,value);
+            await page.click('.panel button.primary');
+            await page.waitForSelector('[role=status]');
+          }
+        } else {
+          await page.goto(base+'/'+role+'/menu');
+          await capture(role+'-menu');
+          await page.getByRole('button',{name:'Lunch',exact:true}).click();
+          assert.equal(await page.locator('.slot:visible').count(),1);
+          await page.click('.segments a[href*="view=week"]');
+          await capture(role+'-week');
+        }
         if (width <= 900) await page.click('#navToggle');
         await page.click('.signout');
         await page.waitForURL(base+'/login?logout');

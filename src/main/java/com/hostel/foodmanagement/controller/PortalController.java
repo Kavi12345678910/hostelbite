@@ -11,6 +11,12 @@ import org.springframework.web.bind.annotation.*;
 
 @Controller
 public class PortalController {
+    static void navigation(Account account,Model model,String section) {
+        model.addAttribute("role",account.getRole().name().toLowerCase(java.util.Locale.ROOT));
+        model.addAttribute("name",account.getFullName());
+        model.addAttribute("email",account.getEmail());
+        model.addAttribute("section",section);
+    }
     private final DashboardService dashboards;
 
     public PortalController(DashboardService dashboards) {

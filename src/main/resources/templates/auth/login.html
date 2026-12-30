@@ -15,6 +15,7 @@
       <p>Sign in to your HostelBite account.</p>
       <div role="alert" class="notice error" th:if="${param.error}">Sign-in failed. Check your details or try again later. After five failed attempts, wait 15 minutes.</div>
       <div role="status" class="notice" th:if="${param.logout}">You’ve signed out successfully.</div>
+      <div role="status" class="notice" th:if="${param.changed}">Password changed. Sign in with your new password.</div>
       <form th:action="@{/login}" method="post" id="loginForm">
         <label for="email">Email address</label>
         <div class="field"><i class="bi bi-envelope"></i>

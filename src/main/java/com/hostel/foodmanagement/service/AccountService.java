@@ -1,6 +1,7 @@
 package com.hostel.foodmanagement.service;
 
 import com.hostel.foodmanagement.entity.Account;
+import com.hostel.foodmanagement.security.PortalUser;
 import com.hostel.foodmanagement.repository.AccountRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -30,9 +31,7 @@ public class AccountService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) {
         Account account = find(email).orElseThrow(() -> new UsernameNotFoundException("Invalid login"));
-        return User.withUsername(account.getEmail()).password(account.getPasswordHash())
-                .roles(account.getRole().name()).disabled(!account.isActive() || account.isPasswordChangeRequired())
-                .accountLocked(account.isLocked(LocalDateTime.now(clock))).build();
+        return new PortalUser(account, LocalDateTime.now(clock));
     }
 
     // One atomic update: concurrent failures cannot overwrite each other's counters.

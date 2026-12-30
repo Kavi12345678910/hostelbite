@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Food menu')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage" th:with="base=${'/'+role+'/menu'},mode=${week?'week':'day'}">
+  <header class="between" th:classappend="${!admin?'foodHeading':''}">
+    <div><div class="eyebrow" th:text="${#temporals.format(date,'MMMM yyyy')}"></div><h1 th:text="${admin?'Menu planner':'Food menu'}"></h1></div>
+    <div class="segments">
+      <a th:href="@{${base}(date=${date},view='day')}" th:classappend="${!week?'on':''}">Day</a>
+      <a th:href="@{${base}(date=${date},view='week')}" th:classappend="${week?'on':''}">Week</a>
+    </div>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <div class="dates">
+    <a aria-label="Previous week" th:href="@{${base}(date=${date.minusWeeks(1)},view=${mode})}"><i class="bi bi-chevron-left"></i></a>
+    <a th:each="i:${#numbers.sequence(0,6)}" th:with="d=${first.plusDays(i)}" th:href="@{${base}(date=${d},view='day')}"
+       th:classappend="${d==date?'chosen':(d==now.toLocalDate()?'today':'')}">
+      <span th:text="${#temporals.format(d,'EEE')}"></span><strong th:text="${d.dayOfMonth}"></strong></a>
+    <a aria-label="Next week" th:href="@{${base}(date=${date.plusWeeks(1)},view=${mode})}"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="between">
+    <form th:action="${base}" method="get" class="jump">
+      <input name="view" type="hidden" th:value="${mode}">
+      <input name="date" aria-label="Choose date" type="date" th:value="${date}" required>
+      <button class="outline">Go</button><a th:href="${base}">Today</a>
+    </form>
+    <form th:if="${admin and week}" method="post" th:action="@{/admin/menu/publish}" data-confirm="Publish all upcoming enabled drafts in this week and notify students?">
+      <input type="hidden" name="date" th:value="${date}"><button class="primary"><i class="bi bi-send"></i> Publish week</button>
+    </form>
+  </div>
+  <div th:unless="${week}" class="segments categories">
+    <button type="button" class="on" data-category="all">All meals</button>
+    <button type="button" th:each="m:${plan.get(date)}" th:data-category="${m.type}" th:text="${m.meal}"></button>
+  </div>
+  <section th:each="row:${plan}" class="calendarRow" th:classappend="${week?'weekly':'daily'}">
+    <h2 th:text="${#temporals.format(row.key,'EEE, d MMM')+(row.key==now.toLocalDate()?' · Today':'')}"></h2>
+    <article th:each="m:${row.value}" th:data-meal="${m.type}" class="slot"
+             th:classappend="${m.available() and m.date==now.toLocalDate() and m.date.atTime(m.start).isAfter(now)?'upcoming':''}">
+      <div class="between"><strong th:text="${m.meal}"></strong>
+        <span th:if="${admin}" class="pill" th:classappend="${m.badge()}" th:text="${m.badge()}"></span></div>
+      <th:block th:if="${admin or m.available()}">
+        <small th:text="${m.start+' – '+m.end}"></small>
+        <p th:text="${#strings.replace(m.items, '&#10;', ' · ')}"></p>
+        <small th:text="${m.description}"></small>
+      </th:block>
+      <p th:if="${!admin and !m.available()}" th:text="${m.badge()=='CANCELLED'?'Cancelled':'Menu unavailable'}"></p>
+      <a th:if="${admin and m.editable(now)}" th:href="@{/admin/menu/edit(date=${m.date},type=${m.type})}"
+          th:text="${m.id==null?'+ Add menu':'Edit meal'}"></a>
+      <small th:if="${admin and !m.editable(now)}">Locked</small>
+    </article>
+  </section>
+</main></body></html>

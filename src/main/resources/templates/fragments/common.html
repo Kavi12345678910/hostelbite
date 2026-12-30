@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/management.css">
   <script defer src="/js/portal.js"></script>
 </head>
 <body>
@@ -20,16 +21,29 @@
     <div th:replace="~{fragments/common :: brand}"></div>
     <small class="label" th:text="${role + ' workspace'}"></small>
     <nav>
-      <a href="#overview" class="selected"><i class="bi bi-grid"></i>Overview</a>
+      <a th:href="${section==null ? '#overview' : '/'+role+'/dashboard'}" th:classappend="${section==null?'selected':''}"><i class="bi bi-grid"></i>Overview</a>
+      <th:block th:if="${role=='admin'}">
+        <a href="/admin/students" th:classappend="${section=='students'?'selected':''}"><i class="bi bi-mortarboard"></i>Students</a>
+        <a href="/admin/staff" th:classappend="${section=='staff'?'selected':''}"><i class="bi bi-people"></i>Staff</a>
+        <a href="/admin/timings" th:classappend="${section=='timings'?'selected':''}"><i class="bi bi-clock"></i>Meal timings</a>
+      </th:block>
+      <a th:href="${'/'+role+'/menu'}" th:classappend="${section=='menu'?'selected':''}"><i class="bi bi-calendar-week"></i><span th:text="${role=='admin'?'Menu planner':'Food menu'}"></span></a>
+      <th:block th:if="${section==null}">
       <a href="#meals"><i class="bi bi-cup-hot"></i><span th:text="${role=='student' ? 'Today’s menu' : 'Meal demand'}"></span></a>
       <a th:if="${role=='student'}" href="#attendance"><i class="bi bi-calendar2-check"></i>Attendance</a>
       <a th:if="${role=='admin'}" href="#insights"><i class="bi bi-bar-chart"></i>Analytics</a>
       <a href="#activity"><i class="bi bi-clock-history"></i><span th:text="${role=='student' ? 'Notifications' : 'Recent activity'}"></span></a>
+      </th:block>
+      <a href="/profile" th:classappend="${section=='profile'?'selected':''}"><i class="bi bi-person-circle"></i>Profile</a>
     </nav>
     <div class="identity"><span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(name,0,1))}"></span>
       <div><strong th:text="${name}"></strong><small th:text="${email}"></small></div></div>
     <form method="post" th:action="@{/logout}"><button class="signout"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>
   </aside>
+</div>
+<div th:fragment="alerts">
+  <div class="notice" role="status" th:if="${success}" th:text="${success}"></div>
+  <div class="notice error" role="alert" th:if="${problem}" th:text="${problem}"></div>
 </div>
 <div th:fragment="heading(title)" class="heading">
   <div><div class="eyebrow"><i class="bi bi-calendar3"></i> <span th:text="${today}"></span></div>
