@@ -12,7 +12,7 @@
             if (!res.ok) return;
             const next = new DOMParser().parseFromString(await res.text(),'text/html');
             const updated = next.querySelector('#window');
-            if (!updated || ['open','serving','done','start','end'].some(k=>updated.dataset[k]!==current.dataset[k]))
+            if (!updated || ['open','serving','done','manual','start','end'].some(k=>updated.dataset[k]!==current.dataset[k]))
                 return location.reload();
             if (!staff) return;
             if (current.dataset.code!==updated.dataset.code && !document.querySelector('#issue button:disabled'))

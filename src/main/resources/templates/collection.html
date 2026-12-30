@@ -21,8 +21,8 @@
   <th:block th:if="${meal!=null}">
     <section class="between foodHeading" id="window" th:data-session="${meal.id}" th:data-start="${meal.start}"
              th:data-end="${meal.end}" th:data-code="${activeCode}" th:data-serving="${serving}"
-             th:data-open="${open}" th:data-done="${!staff and pending.empty}">
-      <div><div class="eyebrow" th:text="${open?'QR collection open':'QR collection closed'}"></div>
+             th:data-open="${open}" th:data-done="${!staff and pending.empty}" th:data-manual="${manualOnly}">
+      <div><div class="eyebrow" th:text="${manualOnly?'Staff approval required':(open?'QR collection open':'QR collection closed')}"></div>
         <h2 th:text="${meal.meal}"></h2>
         <span th:text="${#temporals.format(meal.start,'h:mm a')+' – '+#temporals.format(meal.end,'h:mm a')}"></span></div>
     </section>
@@ -40,7 +40,12 @@
     </details>
     <p class="notice" th:unless="${open}" th:text="${serving?'QR scanning is closed. Staff can verify manually during service.':'Collection is available during meal service.'}"></p>
     <p class="notice" th:if="${!staff and pending.empty and success==null}">Meal already collected. Check your meal history for details.</p>
-    <div class="layout" th:if="${open and (staff or !pending.empty)}">
+    <div class="notice" th:if="${manualOnly}">
+      <strong th:text="${pending[0].choice=='SKIPPED'?'You skipped this meal.':'You did not select this meal.'}"></strong>
+      QR collection requires an advance selection. Ask mess staff during service. They can approve a meal manually if food is available.
+      <a th:unless="${serving}" th:href="@{/student/selection(date=${day})}">Check selection deadline</a>
+    </div>
+    <div class="layout" th:if="${open and !manualOnly and (staff or !pending.empty)}">
       <section class="panel scanPanel">
         <h2 th:text="${staff?'Scan student pass':'Scan counter code'}"></h2>
         <p th:text="${staff?'Check the student’s identity before scanning. A valid scan records collection immediately.':'Scan the staff QR, then confirm when you receive your meal.'}"></p>
@@ -87,11 +92,11 @@
     <th:block th:if="${staff}">
       <form class="panel" th:if="${serving and !pending.empty}" id="manual" method="post" th:action="@{/staff/collection/manual}"
             data-confirm="Have you checked this student's ID and handed over the meal?">
-        <h2>Manual verification</h2><p>Use when scanning is unavailable. Check the student’s ID first.</p>
+        <h2>Manual verification</h2><p>Check the student’s ID. For skipped or unselected meals, confirm only if a spare portion is available.</p>
         <input type="hidden" name="session" th:value="${meal.id}">
         <div class="fields">
           <label>Student not yet served<select name="student" required><option value="">Choose a student</option>
-            <option th:each="p:${pending}" th:value="${p.id}" th:text="${p.roll+' · '+p.name}"></option>
+            <option th:each="p:${pending}" th:value="${p.id}" th:text="${p.roll+' · '+p.name+' · '+p.choice}"></option>
           </select></label>
           <label>Reason<input name="reason" required maxlength="500" placeholder="e.g. Camera unavailable"></label>
         </div>

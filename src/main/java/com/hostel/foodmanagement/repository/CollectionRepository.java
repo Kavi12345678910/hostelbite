@@ -13,7 +13,9 @@ public class CollectionRepository {
 
     public record Window(long id,String meal,LocalDateTime start,LocalDateTime end,
                          LocalDateTime serviceStart,LocalDateTime serviceEnd) {}
-    public record Resident(long id,String name,String roll) {}
+    public record Resident(long id,String name,String roll,String choice) {
+        public boolean selected() { return "SELECTED".equals(choice); }
+    }
     private static final String WINDOWS="""
         SELECT m.session_id,t.meal_name,TIMESTAMP(m.meal_date,m.qr_start_time),
                TIMESTAMP(m.meal_date,m.qr_end_time),TIMESTAMP(m.meal_date,m.start_time),
@@ -43,19 +45,24 @@ public class CollectionRepository {
     }
 
     private static final String PENDING="""
-        SELECT p.student_id,u.full_name,p.roll_number FROM students p JOIN users u USING(user_id)
+        SELECT p.student_id,u.full_name,p.roll_number,COALESCE(s.selection_status,'NOT SELECTED')
+        FROM students p JOIN users u USING(user_id)
+        LEFT JOIN meal_selections s ON s.student_id=p.student_id AND s.session_id=?
         LEFT JOIN meal_attendance a ON a.student_id=p.student_id AND a.session_id=?
         WHERE u.role='STUDENT' AND u.account_status='ACTIVE'
         AND a.attendance_id IS NULL
         """;
+    private static final RowMapper<Resident> RESIDENT=(r,i)->
+            new Resident(r.getLong(1),r.getString(2),r.getString(3),r.getString(4));
+
     public List<Resident> pending(long session,Long user) {
         return db.query(PENDING+" AND (? IS NULL OR u.user_id=?) ORDER BY u.full_name",
-                (r,i)->new Resident(r.getLong(1),r.getString(2),r.getString(3)),session,user,user);
+                RESIDENT,session,session,user,user);
     }
 
     public Resident eligible(long session,long user,Long student) {
         return db.query(PENDING+" AND IF(? IS NULL,u.user_id=?,p.student_id=?) FOR UPDATE",
-                (r,i)->new Resident(r.getLong(1),r.getString(2),r.getString(3)),session,student,user,student)
+                RESIDENT,session,session,student,user,student)
                 .stream().findFirst().orElseThrow(()->new IllegalArgumentException(
                         "Already collected or student account is inactive."));
     }

@@ -132,7 +132,7 @@ a new counter code if reopening after expiry or revocation.
 * **Student pass:** the student selects Show my pass. Staff check identity and
   start the camera to scan it. A successful scan records collection immediately.
 * **Counter code:** staff select Generate code and display it at the counter.
-  Each active student scans from their own account and chooses **Confirm
+  Each student who selected that meal scans from their own account and chooses **Confirm
   collection** or **Cancel**. Only confirmation records attendance. Generating a
   replacement invalidates the previous counter code. Revoke code stops it early.
 * **Manual:** during service, even if the QR window is closed, staff check ID,
@@ -140,9 +140,12 @@ a new counter code if reopening after expiry or revocation.
   identity, reason and time are stored. Students can show their details from
   the manual verification section but cannot mark themselves served manually.
 
-Collection is available to all active students, including walk-ins and those
-who previously skipped. This records actual attendance without rewriting
-advance choices or demand. Only one collection per student and meal is allowed.
+Both QR methods require an active student with a SELECTED decision for that
+meal. Students who skipped or did not select must ask mess staff for manual
+approval. Staff see the original choice alongside each name and should only
+approve these exceptions when a spare portion is available. Attendance does
+not rewrite advance choices or demand. Only one collection per student and
+meal is allowed.
 
 Both QR formats use random opaque tokens valid through the configured QR
 window. Only hashes are stored in MySQL. The staff session retains its current
@@ -177,7 +180,7 @@ See [Phase 5 acceptance checks](docs/phase-5-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.5.2-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.5.3-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

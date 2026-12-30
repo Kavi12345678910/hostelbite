@@ -46,7 +46,9 @@ public class CollectionService {
             model.put("serving",!time.isBefore(current.serviceStart()) && time.isBefore(current.serviceEnd()));
             model.put("activeCode",repo.activeCode(current.id(),time));
             model.put("open",!time.isBefore(current.start()) && time.isBefore(current.end()));
-            model.put("pending",repo.pending(current.id(),studentUser));
+            var pending=repo.pending(current.id(),studentUser);
+            model.put("pending",pending);
+            model.put("manualOnly",studentUser!=null && !pending.isEmpty() && !pending.getFirst().selected());
             if (studentUser==null) model.put("recent",repo.recent(current.id()));
         }
         return model;
@@ -80,10 +82,17 @@ public class CollectionService {
 
     public record Code(String value,long id,long seconds) {}
 
+    private CollectionRepository.Resident qrResident(long session,long user,Long student) {
+        var resident=repo.eligible(session,user,student);
+        if (!resident.selected())
+            throw new IllegalArgumentException("No advance selection. Only mess staff can approve this meal manually.");
+        return resident;
+    }
+
     @Transactional
     public Code issue(long user,long session,boolean counter) {
         var window=repo.lock(session);
-        long owner=counter?repo.staff(user):repo.eligible(session,user,null).id();
+        long owner=counter?repo.staff(user):qrResident(session,user,null).id();
         var time=check(window);
         var end=window.end();
         byte[] bytes=new byte[32];
@@ -117,7 +126,7 @@ public class CollectionService {
         if (staff && (pass==null || pass.session()!=session))
             throw new IllegalArgumentException("Expired pass or wrong meal. Ask for a new pass.");
         long verifier=staff?repo.staff(user):0;
-        var resident=repo.eligible(session,user,staff?pass.student():null);
+        var resident=qrResident(session,user,staff?pass.student():null);
         var time=check(window);
         if (staff && !time.isBefore(pass.until())) throw new IllegalArgumentException("Pass expired.");
         // A staff scan creates an already consumed receipt, never replacing the shared counter QR.

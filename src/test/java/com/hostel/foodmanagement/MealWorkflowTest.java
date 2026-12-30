@@ -127,6 +127,8 @@ class MealWorkflowTest {
     @Test
     void liveWindowChangesApplyToExistingCodeAndWalkIns() {
         long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        at("06:30").save(second,choice("NONE","SELECTED"));
         var service=counter("08:05");
         var code=service.issue(staff,session,true);
         assertThatThrownBy(()->service.changeWindow(staff,session,LocalTime.of(7,55),LocalTime.of(9,0),true))
@@ -135,10 +137,45 @@ class MealWorkflowTest {
         assertThat(counter("08:10").issue(first,session,false).seconds()).isEqualTo(300);
         counter("08:11").changeWindow(staff,session,LocalTime.of(8,0),LocalTime.of(8,45),true);
         assertThat(counter("08:30").scan(first,session,code.value(),false)).contains("Asha");
-        assertThat(meals.decisions(meals.studentId(first),date)).isEmpty();
         assertThatThrownBy(()->counter("08:45").scan(second,session,code.value(),false)).hasMessageContaining("window");
         assertThat(counter("08:46").manual(staff,session,meals.studentId(second),"Scan failed")).contains("Arun");
         assertThat(collections.pending(session,null)).isEmpty();
+    }
+
+    @Test
+    void skippedAndUnselectedRequireManualApprovalWithoutChangingDemand() {
+        long staff=server();
+        at("06:30").save(second,choice("NONE","SKIPPED"));
+        var desk=counter("08:10");
+        var shared=desk.issue(staff,session,true);
+        for (long user:List.of(first,second)) {
+            assertThat(desk.page(user,session)).containsEntry("manualOnly",true);
+            assertThatThrownBy(()->desk.issue(user,session,false)).hasMessageContaining("manually");
+            assertThatThrownBy(()->desk.scan(user,session,shared.value(),false)).hasMessageContaining("manually");
+            assertThatThrownBy(()->desk.manual(user,session,meals.studentId(user),"Self approval"))
+                    .hasMessageContaining("staff");
+        }
+        assertThat(collections.recent(session)).isEmpty();
+        for (long user:List.of(first,second)) {
+            long student=meals.studentId(user);
+            desk.manual(staff,session,student,"Spare portion available");
+            assertThatThrownBy(()->desk.manual(staff,session,student,"Retry")).hasMessageContaining("Already collected");
+        }
+        assertThat(meals.decisions(meals.studentId(first),date)).isEmpty();
+        assertThat(meals.decisions(meals.studentId(second),date)).containsEntry(session,"SKIPPED");
+        assertThat(at("08:15").roster(date,null,false,"","").get("portions")).isEqualTo(Map.of("Breakfast",0));
+        assertThat(at("08:15").roster(date,null,true,"","").get("totals")).isEqualTo(Map.of("COLLECTED",2));
+    }
+
+    @Test
+    void staffScanRechecksSelectionEvenForPreviouslyIssuedPass() {
+        long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
+        var desk=counter("08:15");
+        var pass=desk.issue(first,session,false);
+        meals.choose(meals.studentId(first),session,"SKIPPED");
+        assertThatThrownBy(()->desk.scan(staff,session,pass.value(),true)).hasMessageContaining("manually");
+        assertThat(collections.recent(session)).isEmpty();
     }
 
     @Test
@@ -162,6 +199,7 @@ class MealWorkflowTest {
     @Test
     void anotherMealCannotRedeemEitherQrFormat() {
         long staff=server();
+        at("06:30").save(first,choice("NONE","SELECTED"));
         at("06:30").save(first,choice("NONE","SELECTED"));
         var desk=counter("08:10");
         var pass=desk.issue(first,session,false);
