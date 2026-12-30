@@ -18,11 +18,13 @@ public class DashboardRepository {
         return db.queryForList("""
             SELECT t.meal_name AS meal, TIME_FORMAT(m.start_time,'%h:%i %p') AS starts,
                 TIME_FORMAT(m.end_time,'%h:%i %p') AS ends,
-                TIMESTAMP(m.meal_date,m.start_time) AS upcoming,
+                TIMESTAMP(m.meal_date,m.start_time) AS upcoming,m.meal_date AS day,
+                IF(m.session_status='SCHEDULED' AND f.menu_id IS NOT NULL AND m.selection_deadline>NOW(6),1,0) AS open,
                 f.food_items AS items, COALESCE(a.collection_status,s.selection_status,'NOT SELECTED') AS state
             FROM meal_types t
             LEFT JOIN meal_sessions m ON m.meal_type_id=t.meal_type_id AND m.meal_date=?
                 AND m.session_status NOT IN ('CANCELLED','DISABLED')
+                AND EXISTS (SELECT 1 FROM food_menus published WHERE published.session_id=m.session_id AND published.publication_status='PUBLISHED')
             LEFT JOIN food_menus f ON f.session_id=m.session_id AND f.publication_status='PUBLISHED'
             LEFT JOIN students u ON u.user_id=?
             LEFT JOIN meal_selections s ON s.student_id=u.student_id AND s.session_id=m.session_id
@@ -64,6 +66,7 @@ public class DashboardRepository {
                     AND a.attendance_id IS NULL AND m.session_status IN ('ACTIVE','SCHEDULED')) AS pending
             FROM meal_types t LEFT JOIN meal_sessions m ON m.meal_type_id=t.meal_type_id
               AND m.meal_date=? AND m.session_status NOT IN ('CANCELLED','DISABLED')
+              AND EXISTS (SELECT 1 FROM food_menus published WHERE published.session_id=m.session_id AND published.publication_status='PUBLISHED')
             ORDER BY COALESCE(m.start_time,t.default_start)
             """, day);
     }
@@ -104,6 +107,7 @@ public class DashboardRepository {
               ROUND(100*SUM(w.leftover_quantity)/NULLIF(SUM(w.prepared_quantity),0),1) AS waste
             FROM meal_sessions m LEFT JOIN food_wastage w USING(session_id)
             WHERE m.meal_date BETWEEN ? AND ? AND m.session_status NOT IN ('CANCELLED','DISABLED')
+              AND EXISTS (SELECT 1 FROM food_menus published WHERE published.session_id=m.session_id AND published.publication_status='PUBLISHED')
             GROUP BY m.meal_date ORDER BY m.meal_date
             """,from,to);
     }

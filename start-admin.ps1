@@ -3,7 +3,7 @@ param([switch]$FirstAdmin)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 . .\local-env.ps1
-$jar = 'target\digital-hostel-food-management-0.3.0-SNAPSHOT.jar'
+$jar = 'target\digital-hostel-food-management-0.4.0-SNAPSHOT.jar'
 if (!(Test-Path $jar)) { throw 'Run Maven verify first.' }
 try {
     if ($FirstAdmin) {

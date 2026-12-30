@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal selection')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage choices">
+  <header class="between">
+    <div><div class="eyebrow">Plan ahead · IST</div><h1>Meal selection</h1></div>
+    <form method="get" action="/student/selection" class="jump">
+      <input type="date" name="date" aria-label="Choose date" th:value="${date}" required>
+      <button class="outline">Go</button><a href="/student/selection">Next open</a>
+    </form>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <div class="dates">
+    <a aria-label="Previous week" th:href="@{/student/selection(date=${date.minusWeeks(1)})}"><i class="bi bi-chevron-left"></i></a>
+    <a th:each="i:${#numbers.sequence(0,6)}" th:with="d=${first.plusDays(i)}" th:href="@{/student/selection(date=${d})}"
+       th:classappend="${d==date?'chosen':(d==today?'today':'')}" th:aria-current="${d==date?'date':null}">
+      <span th:text="${#temporals.format(d,'EEE')}"></span><strong th:text="${d.dayOfMonth}"></strong>
+      <i class="openDot" th:classappend="${openDates.contains(d)?'lit':''}" th:aria-label="${openDates.contains(d)?'Open for selection':null}"></i>
+    </a>
+    <a aria-label="Next week" th:href="@{/student/selection(date=${date.plusWeeks(1)})}"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="between"><h2 th:text="${#temporals.format(date,'EEEE, d MMMM yyyy')}"></h2><small><i class="bi bi-circle-fill text-warning"></i> Open for selection</small></div>
+  <form id="selection" method="post" th:action="@{/student/selection}" th:data-time="${serverTime}">
+    <input type="hidden" name="date" th:value="${date}">
+    <article class="choiceRow" th:each="o:${options}" th:with="m=${o.plan}">
+      <i class="mealIcon bi" th:classappend="${m.meal=='Breakfast'?'bi-sunrise':(m.meal=='Lunch'?'bi-sun':'bi-moon-stars')}"></i>
+      <div class="stretch"><div class="mealTitle"><strong th:text="${m.meal}"></strong>
+        <span th:if="${m.available()}" class="pill" th:classappend="${o.choice}" th:text="${o.choice=='NONE'?'NOT SELECTED':o.choice}"></span>
+      </div>
+        <th:block th:if="${m.available()}">
+          <small th:text="${m.start+' – '+m.end}"></small><p th:text="${#strings.replace(m.items,'&#10;',' · ')}"></p>
+          <small th:if="${o.open}" th:text="${'Decide by '+#temporals.format(m.deadline,'d MMM, h:mm a')}"></small>
+          <small th:unless="${o.open}"><i class="bi bi-lock"></i> Selection closed</small>
+        </th:block>
+        <small th:unless="${m.available()}" th:text="${m.badge()=='CANCELLED'?'Cancelled':'No published menu'}"></small>
+      </div>
+      <div class="decision" th:if="${o.open}" th:data-close="${o.closes}">
+        <input type="hidden" name="session" th:value="${m.id}">
+        <input type="hidden" name="original" th:value="${o.choice}">
+        <select name="decision" th:aria-label="${m.meal}">
+          <option th:if="${o.choice=='NONE'}" value="NONE">Not selected</option>
+          <option value="SELECTED" th:selected="${o.choice=='SELECTED'}">Select</option>
+          <option value="SKIPPED" th:selected="${o.choice=='SKIPPED'}">Skip</option>
+        </select>
+        <small class="remaining"></small>
+      </div>
+    </article>
+    <div th:if="${editable}" class="saveBar between"><span aria-live="polite" id="changeCount">Choose the meals you need.</span>
+      <button class="primary"><i class="bi bi-check2"></i> Save selections</button></div>
+    <p th:unless="${editable}" class="notice">No open meals for this day. Choose another date to plan ahead.</p>
+  </form>
+</main><script src="/js/selection.js"></script></body></html>

@@ -48,12 +48,25 @@ class BrowserTest {
                 SELECT meal_type_id,?,default_start,default_end,?,default_start,default_end FROM meal_types WHERE meal_name='Lunch'
                 """,future,future.atStartOfDay());
             sessions.add(db.queryForObject("SELECT session_id FROM meal_sessions JOIN meal_types USING(meal_type_id) WHERE meal_date=? AND meal_name='Lunch'",Long.class,future));
+            var open=future.plusWeeks(1);
+            db.update("""
+                INSERT INTO meal_sessions(meal_type_id,meal_date,start_time,end_time,selection_deadline,qr_start_time,qr_end_time)
+                SELECT meal_type_id,?,default_start,default_end,?,default_start,default_end FROM meal_types
+                """,open,open.minusDays(1).atTime(21,30));
+            sessions.addAll(db.queryForList("SELECT session_id FROM meal_sessions WHERE meal_date=?",Long.class,open));
+            db.update("""
+                INSERT INTO food_menus(session_id,food_items,publication_status,published_by,published_at)
+                SELECT session_id,CASE meal_name WHEN 'Breakfast' THEN JSON_ARRAY('Dosa','Sambar')
+                  WHEN 'Lunch' THEN JSON_ARRAY('Lemon rice','Raita') ELSE JSON_ARRAY('Chapati','Dal') END,
+                  'PUBLISHED',?,NOW() FROM meal_sessions JOIN meal_types USING(meal_type_id) WHERE meal_date=?
+                """,created.get(2),open);
             var process = new ProcessBuilder("node","src/test/browser/portal.cjs").inheritIO();
             process.environment().keySet().removeIf(k -> k.startsWith("DB_") || k.startsWith("HOSTEL_"));
             process.environment().put("BROWSER_PASSWORD",password);
             process.environment().put("BROWSER_RUN",run);
             process.environment().put("BROWSER_PORT",String.valueOf(port));
             process.environment().put("BROWSER_DATE",future.toString());
+            process.environment().put("OPEN_DATE",open.toString());
             assertThat(process.start().waitFor()).isZero();
         } finally {
             // Only the temporary accounts created by this run, in the test schema.

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/css/portal.css">
   <link rel="stylesheet" href="/css/management.css">
+  <link rel="stylesheet" href="/css/meals.css">
   <script defer src="/js/portal.js"></script>
 </head>
 <body>
@@ -28,6 +29,10 @@
         <a href="/admin/timings" th:classappend="${section=='timings'?'selected':''}"><i class="bi bi-clock"></i>Meal timings</a>
       </th:block>
       <a th:href="${'/'+role+'/menu'}" th:classappend="${section=='menu'?'selected':''}"><i class="bi bi-calendar-week"></i><span th:text="${role=='admin'?'Menu planner':'Food menu'}"></span></a>
+      <a th:if="${role=='student'}" href="/student/selection" th:classappend="${section=='selection'?'selected':''}"><i class="bi bi-ui-checks"></i>Meal selection</a>
+      <a th:if="${role=='student'}" href="/student/history" th:classappend="${section=='history'?'selected':''}"><i class="bi bi-calendar2-check"></i>Meal history</a>
+      <a th:if="${role=='staff'}" href="/staff/demand" th:classappend="${section=='demand'?'selected':''}"><i class="bi bi-people"></i>Meal demand</a>
+      <a th:unless="${role=='student'}" th:href="${'/'+role+'/attendance'}" th:classappend="${section=='attendance'?'selected':''}"><i class="bi bi-clipboard-check"></i>Meal attendance</a>
       <th:block th:if="${section==null}">
       <a href="#meals"><i class="bi bi-cup-hot"></i><span th:text="${role=='student' ? 'Today’s menu' : 'Meal demand'}"></span></a>
       <a th:if="${role=='student'}" href="#attendance"><i class="bi bi-calendar2-check"></i>Attendance</a>

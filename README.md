@@ -2,7 +2,8 @@
 
 MCA project for advance meal selection, collection verification and food waste tracking.
 HostelBite provides Spring Security sign-in, three role dashboards, student and staff
-directories, personal profiles, meal timings and a weekly menu planner backed by MySQL.
+directories, personal profiles, meal timings, weekly planning, meal selection
+and attendance backed by MySQL.
 
 ## Run on the configured Windows machine
 
@@ -89,6 +90,35 @@ when edited. Disable temporarily to hide a session, or cancel to retain the row
 and remove it from service. Started and closed sessions cannot be edited.
 Automatic reminder dispatch and browser push are scheduled for Phase 7.
 
+## Phase 4: selections, demand and attendance
+
+The existing schema and accounts are reused. Restart the packaged app with
+`start-admin.ps1` (without `-FirstAdmin`) after building the new version.
+
+| Method and route | Behavior |
+|---|---|
+| GET `/student/selection?date=YYYY-MM-DD` | Defaults to the next published meal with an open deadline. Week arrows, highlighted dates and a date picker let you plan in advance. |
+| POST `/student/selection` | Save the displayed date's changes in one transaction. Form fields: date, repeated session, original and decision, plus CSRF token. Identity comes from the authenticated session. |
+| GET `/student/history` | Personal monthly totals and calendar. Use `month=YYYY-MM`, `date=YYYY-MM-DD` or the meal type ID (`type`). Choosing a date filters the rows below the monthly summary. |
+| GET `/staff/demand` | Portion totals and resident choices. Filter by `date`, `type`, `filter` (SELECTED, SKIPPED or NOT_SELECTED) and `q` (name or roll number). |
+| GET `/staff/attendance`, `/admin/attendance` | Same filters with COLLECTED, PENDING or MISSED. Verification method and collection time come from attendance records. |
+
+Choose **Select** or **Skip**, then **Save selections** before moving to another day.
+An unanswered meal has no row. The cutoff itself is locked. The countdown is advisory;
+the server checks Asia/Kolkata time after locking the meal. Changed choices replace
+the existing decision. Identical retries do not add rows. Conflicting stale edits are rejected.
+
+Demand uses one portion per confirmed selection. Unanswered counts include active
+students registered by the end of the meal. Existing decisions remain on record.
+Search narrows the roster only; the summary always covers the chosen meal and date.
+The visible roster refreshes every 30 seconds or immediately via Refresh.
+Scheduled sessions turn active at service time.
+A job runs on startup and every 30 seconds after the previous run. It closes ended
+published sessions and records MISSED for selected students without attendance.
+Disabled and cancelled sessions are excluded. The attendance percentage is
+collected / (collected + missed); pending and skipped meals are not counted.
+QR and manual collection controls are part of Phase 5.
+
 ## Fresh installation
 
 1. Install JDK 21 and set `JAVA_HOME`. Use the included Maven 3.9.16 wrapper.
@@ -107,7 +137,7 @@ Automatic reminder dispatch and browser push are scheduled for Phase 7.
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.3.0-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.4.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview
@@ -165,6 +195,10 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -Command '. .\local-env.
 `BrowserTest` temporarily inserts synthetic users and meals in the test schema and
 cleans up its own rows. Screenshots are written to `target/screenshots/`.
 Test viewport widths are 1440, 768, 390 and 320 CSS pixels.
+`MealWorkflowTest` uses controlled times against MySQL to check deadline equality,
+edits, duplicate requests, identity isolation, lifecycle transitions and missed meals.
+The test profile disables the background timer so tests can drive the same service directly.
+See [Phase 4 acceptance checks](docs/phase-4-checks.md) for a walkthrough.
 
 ### Local assets
 

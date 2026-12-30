@@ -11,6 +11,7 @@
     <p th:if="${next}" id="countdown" th:data-epoch="${epoch}"></p>
     <p th:if="${next == null}">Check today’s dining schedule below.</p>
     <a href="#meals" class="outline">View menu <i class="bi bi-arrow-down"></i></a>
+    <a class="outline" href="/student/selection">Choose meals <i class="bi bi-arrow-right"></i></a>
   </section>
   <div class="layout">
     <section class="panel" id="meals"><h2>Today’s menu</h2>
@@ -20,12 +21,14 @@
           <small th:if="${m.starts}" th:text="${m.starts + ' – ' + m.ends}"></small>
           <p th:text="${m.items ?: 'Menu not published yet'}"></p>
           <span class="pill" th:if="${m.items}" th:text="${m.state}"></span></div>
+        <a th:if="${m.open==1}" th:href="@{/student/selection(date=${m.day})}" class="outline">Choose</a>
       </div>
     </section>
     <div class="stack">
       <section id="attendance" class="panel mint"><h2>Monthly attendance</h2>
         <b th:text="${student.collected + ' / ' + student.total}"></b> meals collected
         <progress aria-label="Monthly attendance" th:max="${student.total > 0 ? student.total : 1}" th:value="${student.collected}"></progress>
+        <a href="/student/history">View meal history <i class="bi bi-arrow-right"></i></a>
         <small th:if="${student.roll_number}" th:text="${student.roll_number + ' · ' + student.hostel_name + ' · Room ' + student.room_number}"></small>
       </section>
       <section id="activity" class="panel"><h2>Notifications</h2>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal operations')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage" th:with="base=${'/'+role+'/'+section}">
+  <header class="between"><div><div class="eyebrow" th:text="${#temporals.format(date,'EEEE, d MMMM yyyy')}"></div>
+    <h1 th:text="${attendance?'Meal attendance':'Meal demand'}"></h1></div>
+    <a class="outline" th:if="${role=='staff'}" th:href="@{${attendance?'/staff/demand':'/staff/attendance'}(date=${date},type=${type})}"
+       th:text="${attendance?'View demand':'View attendance'}"></a>
+  </header>
+  <form method="get" class="panel filters" th:action="${base}">
+    <label>Meal date<input type="date" name="date" th:value="${date}" required></label>
+    <label>Meal<select name="type"><option value="">All meals</option>
+      <option th:each="t:${types}" th:value="${t.meal_type_id}" th:text="${t.meal_name}" th:selected="${type==t.meal_type_id}"></option>
+    </select></label>
+    <label>Status<select name="filter"><option value="">All statuses</option>
+      <option th:each="s:${states}" th:value="${s}" th:text="${#strings.replace(s,'_',' ')}" th:selected="${filter==s}"></option>
+    </select></label>
+    <label>Student<input name="q" maxlength="150" th:value="${q}" placeholder="Name or roll number"></label>
+    <button class="outline"><i class="bi bi-funnel"></i> Apply</button><a class="outline" th:href="${base}">Reset</a>
+  </form>
+  <small id="syncStatus" role="status">Updates every 30 seconds while visible.</small>
+  <div class="rosterBody">
+  <section class="operations rosterStats">
+    <div th:each="s:${states}"><span th:text="${#strings.replace(s,'_',' ')}"></span><b th:text="${totals.getOrDefault(s,0)}"></b></div>
+    <a class="outline" th:href="@{${base}(date=${date},type=${type},filter=${filter},q=${q})}"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+  </section>
+  <div class="portions" th:if="${!attendance and !portions.empty}">
+    <div class="prep panel" th:each="p:${portions}"><strong th:text="${p.key}"></strong>
+      <b th:text="${p.value}"></b>confirmed portions</div>
+  </div>
+  <section class="panel">
+    <h2 th:text="${attendance?'Collection register':'Student choices'}"></h2>
+    <p>Totals cover the chosen date and meal. Status and search narrow the list below.</p>
+    <p class="empty" th:if="${rows.empty}"><i class="bi bi-inbox"></i>
+      <span th:text="${portions.empty?'No published meals for this date.':'No matching records.'}"></span></p>
+    <table th:unless="${rows.empty}"><thead><tr><th>Student</th><th>Hostel · room</th><th>Meal</th><th>Status</th><th th:if="${attendance}">Collection · IST</th></tr></thead>
+      <tbody><tr th:each="r:${rows}" th:with="s=${attendance?r.state:r.choice}">
+        <td><strong th:text="${r.name}"></strong><small th:text="${r.roll}"></small></td>
+        <td th:text="${r.hostel+' · '+r.room}"></td><td th:text="${r.meal}"></td>
+        <td><span th:class="${'pill '+s}" th:text="${#strings.replace(s,'_',' ')}"></span></td>
+        <td th:if="${attendance}" th:text="${r.time==null?'—':r.time+' · '+r.method}"></td>
+      </tr></tbody>
+    </table>
+  </section>
+  </div>
+</main><script src="/js/roster.js"></script></body></html>

@@ -52,6 +52,42 @@ fs.mkdirSync(folder,{recursive:true});
           await page.click('a[href*="days=30"]');
           await page.waitForSelector('.on[href*="days=30"]');
         }
+        if (role==='student') {
+          await page.goto(base+'/student/selection');
+          assert.equal(await page.inputValue('#selection [name=date]'),process.env.OPEN_DATE);
+          await page.click(`[aria-label="${width===768?'Skip':'Select'} Breakfast"]`);
+          if (width===1440) await page.click('[aria-label="Skip Lunch"]');
+          if (width===320) await page.click('[aria-label="Select Dinner"]');
+          await page.click('.saveBar button');
+          await page.waitForSelector('[role=status]');
+          await capture('selection');
+          await page.click('a[aria-label="Previous week"]');
+          assert.equal(await page.locator('.decision').count(),0);
+          await page.goto(base+'/student/history');
+          await capture('history');
+          await page.click('a[aria-label="Previous month"]');
+          await page.waitForSelector('.monthGrid');
+          await page.click('.monthGrid a');
+          await page.waitForSelector('a:text("Show entire month")');
+        } else {
+          if (role==='staff') {
+            await page.goto(base+'/staff/demand?date='+process.env.OPEN_DATE);
+            await capture('demand');
+            assert.deepEqual(await page.locator('.rosterStats b').allTextContents(),
+              [width===768?'0':width===320?'2':'1',width===768?'2':'1',width===320?'0':'1']);
+            await page.selectOption('[name=filter]','SKIPPED');
+            await page.fill('[name=q]','Meera');
+            await page.click('.filters button');
+            assert.equal(await page.locator('tbody tr').count(),width===768?2:1);
+          }
+          await page.goto(base+'/'+role+'/attendance');
+          await capture(role+'-attendance');
+          assert.deepEqual(await page.locator('.rosterStats b').allTextContents(),['2','1','0']);
+          await page.selectOption('[name=filter]','PENDING');
+          await page.click('.filters button');
+          assert.equal(await page.locator('tbody tr').count(),1);
+        }
+        await page.goto(base+'/'+role+'/dashboard');
         if (width <= 900) await page.click('#navToggle');
         await page.click('nav a[href="#meals"]');
         await page.click('.heading a');

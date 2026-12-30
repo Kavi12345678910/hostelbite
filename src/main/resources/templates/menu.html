@@ -27,6 +27,7 @@
     <form th:if="${admin and week}" method="post" th:action="@{/admin/menu/publish}" data-confirm="Publish all upcoming enabled drafts in this week and notify students?">
       <input type="hidden" name="date" th:value="${date}"><button class="primary"><i class="bi bi-send"></i> Publish week</button>
     </form>
+    <a th:if="${role=='student'}" th:href="@{/student/selection(date=${date})}" class="primary">Choose meals <i class="bi bi-arrow-right"></i></a>
   </div>
   <div th:unless="${week}" class="segments categories">
     <button type="button" class="on" data-category="all">All meals</button>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal history')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage">
+  <header class="between"><div><div class="eyebrow">Personal attendance</div><h1>Meal history</h1></div>
+    <a href="/student/selection" class="outline">Plan meals <i class="bi bi-arrow-right"></i></a></header>
+  <form action="/student/history" class="filters panel" method="get">
+    <label>Filter by date<input type="date" name="date" th:value="${date}"></label>
+    <label>Meal<select name="type"><option value="">All meals</option>
+      <option th:each="t:${types}" th:value="${t.meal_type_id}" th:text="${t.meal_name}" th:selected="${type==t.meal_type_id}"></option>
+    </select></label>
+    <button class="outline">Apply</button><a href="/student/history" class="outline">Reset</a>
+  </form>
+  <div class="layout">
+    <section class="panel">
+      <div class="between"><a class="outline" aria-label="Previous month" th:href="@{/student/history(month=${month.minusMonths(1).toString()},type=${type})}"><i class="bi bi-chevron-left"></i></a>
+        <h2 th:text="${#temporals.format(month.atDay(1),'MMMM yyyy')}"></h2>
+        <a class="outline" aria-label="Next month" th:href="@{/student/history(month=${month.plusMonths(1).toString()},type=${type})}"><i class="bi bi-chevron-right"></i></a>
+      </div>
+      <div class="monthGrid">
+        <small th:each="d:${weekdays}" th:text="${d}"></small>
+        <th:block th:if="${start>1}"><span th:each="pad:${#numbers.sequence(1,start-1)}"></span></th:block>
+        <a th:each="d:${#numbers.sequence(1,month.lengthOfMonth())}" th:href="@{/student/history(date=${month.atDay(d)},type=${type})}"
+           th:classappend="${date==month.atDay(d)?'picked':''}" th:aria-label="${month.atDay(d)}">
+          <span th:text="${d}"></span>
+          <span><i th:each="s:${calendar.get(d)}" th:class="${'dot '+s}" th:title="${s}"></i></span>
+        </a>
+      </div>
+      <a th:if="${date!=null}" th:href="@{/student/history(month=${month.toString()},type=${type})}">Show entire month</a>
+    </section>
+    <section class="panel mint">
+      <h2>Monthly attendance</h2><b th:text="${rate}"></b>
+      <small>Collected out of collected and missed meals</small>
+      <div class="historyChart" th:data-collected="${counts.getOrDefault('COLLECTED',0)}" th:data-missed="${counts.getOrDefault('MISSED',0)}">
+        <canvas id="attendanceChart" role="img" aria-label="Monthly collected and missed meals"></canvas>
+      </div>
+      <div class="legend"><span th:each="s:${states}">
+        <i th:class="${'dot '+s}"></i><span th:text="${#strings.capitalize(#strings.toLowerCase(s))+' · '+counts.getOrDefault(s,0)}"></span>
+      </span></div>
+    </section>
+  </div>
+  <section class="panel"><h2 th:text="${date==null?'Meal records':#temporals.format(date,'EEEE, d MMM')}"></h2>
+    <p class="empty" th:if="${rows.empty}"><i class="bi bi-calendar2"></i>No records for this period.</p>
+    <table th:unless="${rows.empty}"><thead><tr><th>Date</th><th>Meal</th><th>Decision</th><th>Status</th><th>Collection · IST</th></tr></thead>
+      <tbody><tr th:each="r:${rows}"><td th:text="${r.day}"></td><td th:text="${r.meal}"></td><td th:text="${r.choice ?: '—'}"></td>
+        <td><span th:class="${'pill '+r.state}" th:text="${r.state}"></span></td>
+        <td th:text="${r.time==null?'—':r.time+' · '+r.method}"></td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script src="/vendor/chart.umd.js"></script><script src="/js/history.js"></script></body></html>
