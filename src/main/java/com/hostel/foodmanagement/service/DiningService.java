@@ -18,14 +18,16 @@ public class DiningService {
     private final MenuRepository menus;
     private final DirectoryRepository audit;
     private final Clock clock;
+    private final NotificationService notices;
 
     public DiningService(DiningRepository dining,MealRepository meals,MenuRepository menus,
-                         DirectoryRepository audit,Clock clock) {
+                         DirectoryRepository audit,Clock clock,NotificationService notices) {
         this.dining=dining;
         this.meals=meals;
         this.menus=menus;
         this.audit=audit;
         this.clock=clock;
+        this.notices=notices;
     }
 
     private long student(long user) {
@@ -39,6 +41,7 @@ public class DiningService {
         if (!CATEGORIES.contains(form.category())) throw new IllegalArgumentException("Choose a complaint category.");
         long id=dining.create(student(user),form);
         audit.audit(user,"COMPLAINT_SUBMITTED","COMPLAINT",id);
+        notices.complaintFiled(user,id);
         return id;
     }
 
@@ -47,7 +50,7 @@ public class DiningService {
         if (!ACTIONS.contains(form.status())) throw new IllegalArgumentException("Choose a valid status.");
         long recipient=dining.update(id,form);
         audit.audit(admin,"COMPLAINT_"+form.status(),"COMPLAINT",id);
-        dining.notifyStudent(admin,recipient,id,form.status());
+        notices.complaintUpdated(admin,recipient,id,form.status(),form.assigned());
     }
 
     @Transactional

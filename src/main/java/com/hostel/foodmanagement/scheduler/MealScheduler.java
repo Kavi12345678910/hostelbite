@@ -1,6 +1,7 @@
 package com.hostel.foodmanagement.scheduler;
 
 import com.hostel.foodmanagement.service.MealService;
+import com.hostel.foodmanagement.service.NotificationService;
 import com.hostel.foodmanagement.repository.CollectionRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -16,11 +17,16 @@ public class MealScheduler {
     private final MealService meals;
     private final CollectionRepository codes;
     private final Clock clock;
-    public MealScheduler(MealService meals,CollectionRepository codes,Clock clock) {
+    private final NotificationService notifications;
+    public MealScheduler(MealService meals,CollectionRepository codes,Clock clock,NotificationService notifications) {
         this.meals=meals;
         this.codes=codes;
         this.clock=clock;
+        this.notifications=notifications;
     }
+
+    @Scheduled(fixedDelay=30000)
+    public void reminders() { notifications.dispatch(); }
 
     @Scheduled(fixedDelay=30000)
     public void reconcile() {

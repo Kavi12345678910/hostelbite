@@ -93,15 +93,4 @@ public class MenuRepository {
         if (status.equals("CANCELLED")) db.update("UPDATE food_menus SET publication_status='CANCELLED' WHERE session_id=?",id);
     }
 
-    public void announce(long actor,String title,String message) {
-        db.update("""
-            INSERT INTO notifications(title,message,notification_type,created_by,sent_at)
-            VALUES (?,?,'MENU_CHANGE',?,NOW())
-            """,title,message,actor);
-        long note=db.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
-        db.update("""
-            INSERT INTO notification_recipients(notification_id,user_id,delivered_at)
-            SELECT ?,user_id,NOW() FROM users WHERE role='STUDENT' AND account_status='ACTIVE'
-            """,note);
-    }
 }

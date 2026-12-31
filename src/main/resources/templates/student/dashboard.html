@@ -32,7 +32,7 @@
         <a class="d-block" href="/student/feedback">Rate a meal <i class="bi bi-star"></i></a>
         <small th:if="${student.roll_number}" th:text="${student.roll_number + ' · ' + student.hostel_name + ' · Room ' + student.room_number}"></small>
       </section>
-      <section id="activity" class="panel"><h2>Notifications</h2>
+      <section id="activity" class="panel"><h2><a href="/notifications">Notifications <i class="bi bi-arrow-right"></i></a></h2>
         <p class="empty" th:if="${notes.empty}"><i class="bi bi-bell"></i>You’re all caught up.</p>
         <div class="timeline" th:each="n : ${notes}"><strong th:text="${n.title}"></strong><p th:text="${n.message}"></p></div>
       </section>

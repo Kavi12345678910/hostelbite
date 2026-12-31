@@ -42,6 +42,19 @@ class BrowserTest {
                 created.add(account.getUserId());
             }
             addMeals(created, sessions);
+            for (String[] notice:java.util.List.of(
+                    new String[]{"MENU_CHANGE","Weekly menu published","Review the new breakfast, lunch and dinner menus."},
+                    new String[]{"SELECTION_DEADLINE","Choose or skip Breakfast","Your breakfast selection closes at 9:30 PM IST."},
+                    new String[]{"MEAL_SERVICE","Dinner reminder","Your selected dinner is ready at the dining hall."})) {
+                db.update("""
+                    INSERT INTO notifications(notification_type,title,message,created_by,sent_at,event_key)
+                    VALUES (?,?,?,?,NOW(),?)
+                    """,notice[0],notice[1],notice[2],created.get(2),run+notice[0]);
+                db.update("""
+                    INSERT INTO notification_recipients(notification_id,user_id,delivered_at)
+                    SELECT notification_id,?,NOW() FROM notifications WHERE event_key=?
+                    """,created.getFirst(),run+notice[0]);
+            }
             db.update("""
                 UPDATE meal_sessions SET start_time='00:00:01',qr_start_time='00:00:01',
                     end_time='23:59:59',qr_end_time='23:59:59' WHERE session_id=?
@@ -66,7 +79,8 @@ class BrowserTest {
                 """,created.get(2),open);
             var process = new ProcessBuilder("node","src/test/browser/portal.cjs")
                     .redirectErrorStream(true).redirectOutput(new java.io.File("target/browser.log"));
-            process.environment().keySet().removeIf(k -> k.startsWith("DB_") || k.startsWith("HOSTEL_"));
+            process.environment().keySet().removeIf(k -> k.startsWith("DB_") || k.startsWith("HOSTEL_")
+                    || k.startsWith("FCM_") || k.equals("GOOGLE_APPLICATION_CREDENTIALS"));
             process.environment().put("BROWSER_PASSWORD",password);
             process.environment().put("BROWSER_RUN",run);
             process.environment().put("BROWSER_PORT",String.valueOf(port));
@@ -76,9 +90,10 @@ class BrowserTest {
         } finally {
             // Only the temporary accounts created by this run, in the test schema.
             if (created.size()==3) {
-                var admin=created.get(2);
-                db.update("DELETE r FROM notification_recipients r JOIN notifications n USING(notification_id) WHERE n.created_by=?",admin);
-                db.update("DELETE FROM notifications WHERE created_by=?",admin);
+                for (var actor:created) {
+                    db.update("DELETE r FROM notification_recipients r JOIN notifications n USING(notification_id) WHERE n.created_by=?",actor);
+                    db.update("DELETE FROM notifications WHERE created_by=?",actor);
+                }
                 created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"new"+run+"@example.test"));
                 created.addAll(db.queryForList("SELECT user_id FROM users WHERE email=?", Long.class,"walk"+run+"@example.test"));
             }

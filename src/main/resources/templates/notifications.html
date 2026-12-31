@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Notifications')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage inbox" id="inbox" th:data-count="${count}">
+  <header class="between">
+    <div><div class="eyebrow">Personal inbox · IST</div><h1>Notifications</h1></div>
+    <form th:if="${count>0}" method="post" th:action="@{/notifications/read-all}">
+      <button class="outline"><i class="bi bi-check2-all"></i> Mark all as read</button>
+    </form>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <form id="pushSettings" class="panel between" th:if="${push!=null}" method="post" th:action="@{/notifications/device}"
+        th:data-project-id="${push.projectId}" th:data-app-id="${push.appId}" th:data-api-key="${push.apiKey}"
+        th:data-messaging-sender-id="${push.messagingSenderId}" th:data-vapid-key="${push.vapidKey}">
+    <div><h2>Browser alerts</h2><small id="pushStatus" aria-live="polite">Enable on a personal device. Alerts can appear after sign-out.</small></div>
+    <div class="jump"><button class="primary" value="on">Enable push</button><button class="outline" value="off">Disable push</button></div>
+  </form>
+  <div class="between">
+    <div class="segments">
+      <a th:href="@{/notifications(type=${type})}" th:classappend="${!unread?'on':''}">All</a>
+      <a th:href="@{/notifications(unread=true,type=${type})}" th:classappend="${unread?'on':''}" th:text="${'Unread · '+count}"></a>
+    </div>
+    <form class="jump" method="get" action="/notifications">
+      <input type="hidden" name="unread" th:value="${unread}">
+      <select th:if="${categories.size()>1}" aria-label="Notification type" name="type">
+        <option value="">All types</option>
+        <option th:each="c:${categories}" th:value="${c.key}" th:selected="${type==c.key}" th:text="${c.value}"></option>
+      </select>
+      <button class="outline"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+    </form>
+  </div>
+  <a id="inboxChanged" class="notice" hidden th:href="@{/notifications(unread=${unread},type=${type})}">Your inbox has changed. Show updates <i class="bi bi-arrow-right"></i></a>
+  <section class="panel" th:if="${rows.empty}">
+    <p class="empty"><i class="bi bi-bell"></i><span th:text="${unread?'No unread notifications here.':'No notifications here yet.'}"></span></p>
+    <a th:if="${unread or type!=''}" href="/notifications">Show all notifications</a>
+  </section>
+  <section class="panel mailList" th:unless="${rows.empty}">
+    <article class="mail" th:each="n:${rows}" th:classappend="${n.seen?'seen':'fresh'}">
+      <i class="mailIcon bi" th:classappend="${n.type=='MENU_CHANGE'?'bi-calendar-week':(n.type=='SELECTION_DEADLINE'?'bi-alarm':(n.type=='MEAL_SERVICE'?'bi-cup-hot':'bi-chat-left-text'))}"></i>
+      <div class="mailContent">
+        <div class="between"><span class="eyebrow" th:text="${categories.getOrDefault(n.type,'Update')}"></span>
+          <small th:text="${#temporals.format(n.delivered,'d MMM yyyy · h:mm a')}"></small></div>
+        <h2 th:text="${n.title}"></h2><p th:text="${n.message}"></p>
+        <div class="between">
+          <a th:if="${n.type=='MENU_CHANGE'}" href="/student/menu">Food menu <i class="bi bi-arrow-right"></i></a>
+          <a th:if="${n.type=='SELECTION_DEADLINE'}" th:href="@{/student/selection(date=${n.mealDate()})}">Choose meals <i class="bi bi-arrow-right"></i></a>
+          <th:block th:if="${n.type=='MEAL_SERVICE'}">
+            <a th:if="${n.mealDate()==null or n.mealDate()==today}" th:href="@{/student/collection(session=${n.mealSession()})}">Collect meal <i class="bi bi-arrow-right"></i></a>
+            <a th:if="${n.mealDate()!=null and n.mealDate()!=today}" th:href="@{/student/history(date=${n.mealDate()})}">Meal history <i class="bi bi-arrow-right"></i></a>
+          </th:block>
+          <a th:if="${#strings.startsWith(n.type,'COMPLAINT_')}" th:href="${'/'+role+'/complaints'}">Complaints <i class="bi bi-arrow-right"></i></a>
+          <form method="post" th:action="@{/notifications/{id}/read(id=${n.id})}">
+            <input name="seen" type="hidden" th:value="${!n.seen}">
+            <input name="unread" type="hidden" th:value="${unread}">
+            <input name="type" type="hidden" th:value="${type}">
+            <input name="page" type="hidden" th:value="${page}">
+            <button class="mark"><i class="bi" th:classappend="${n.seen?'bi-envelope':'bi-envelope-open'}"></i>
+              <span th:text="${n.seen?'Mark unread':'Mark read'}"></span></button>
+          </form>
+        </div>
+      </div>
+    </article>
+  </section>
+  <div class="between" th:if="${page>1 or more}">
+    <a class="outline" th:if="${page>1}" th:href="@{/notifications(page=${page-1},unread=${unread},type=${type})}">Previous</a>
+    <small th:text="${'Page '+page}"></small>
+    <a class="outline" th:if="${more}" th:href="@{/notifications(page=${page+1},unread=${unread},type=${type})}">Next</a>
+  </div>
+</main>
+<th:block th:if="${push!=null}">
+  <script src="/vendor/firebase-app-compat.js"></script><script src="/vendor/firebase-messaging-compat.js"></script>
+  <script src="/js/push.js"></script>
+</th:block>
+</body></html>

@@ -6,6 +6,9 @@
   <header><div class="eyebrow">Service schedule · IST</div><h1>Meal timings</h1></header>
   <div th:replace="~{fragments/common :: alerts}"></div>
   <p>Defaults apply to newly planned meals. Adjust existing dates and QR windows in the <a href="/admin/menu">menu planner</a>.</p>
+  <p class="notice">Reminder settings apply to existing meals too. Students who haven’t decided get a reminder
+    <strong th:text="${deadlineMinutes+' minutes'}"></strong> before selection closes.
+    Students who selected the meal get a service reminder at the lead time below. Set 0 for the start of service.</p>
   <form th:each="t:${types}" class="panel timing" th:action="@{/admin/timings}" method="post">
     <input type="hidden" name="type" th:value="${t.meal_type_id}">
     <h2><i class="bi bi-clock"></i> <span th:text="${t.meal_name}"></span></h2>

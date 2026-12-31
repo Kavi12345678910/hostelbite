@@ -3,7 +3,7 @@
 MCA project for advance meal selection, collection verification and food waste tracking.
 HostelBite provides Spring Security sign-in, three role dashboards, student and staff
 directories, personal profiles, meal timings, weekly planning, meal selection,
-attendance, complaints and meal feedback backed by MySQL.
+attendance, complaints, meal feedback and personal notifications backed by MySQL.
 
 ## Run on the configured Windows machine
 
@@ -88,7 +88,7 @@ in the Monday–Sunday week. Single publication and week publication write in-ap
 updates to active students' inboxes. Published menus require explicit republication
 when edited. Disable temporarily to hide a session, or cancel to retain the row
 and remove it from service. Started and closed sessions cannot be edited.
-Automatic reminder dispatch and browser push are scheduled for Phase 7.
+See Phase 7 for automatic reminders and optional browser push.
 
 ## Phase 4: selections, demand and attendance
 
@@ -185,6 +185,25 @@ See [Phase 5 acceptance checks](docs/phase-5-checks.md).
 
 Phase 6 uses the existing schema. See [acceptance checks](docs/phase-6-checks.md).
 
+## Phase 7: notifications
+
+Open **Notifications** (`/notifications`) to filter the personal inbox, mark
+individual items read or unread, or mark the entire inbox read. The badge
+refreshes every 30 seconds while the visible page is in active use.
+
+* Publishing menus alerts active students. New complaints alert administrators;
+  responses alert the submitting student and any assigned staff member.
+* The scheduler checks published meals every 30 seconds (IST). Undecided
+  students get a reminder `DEADLINE_REMINDER_MINUTES` before the deadline
+  (default 30, range 1–1440). Selected students without attendance get a
+  reminder before service. Set its lead time under **Meal timings**; zero
+  means at service start. The per-meal switch controls both reminders.
+* On restart, reminders can still arrive before selection closes or service
+  ends. Each recipient gets one reminder per event and scheduled target time.
+  The existing schema is sufficient.
+
+See [Phase 7 checks and optional Firebase setup](docs/phase-7-checks.md).
+
 ## Fresh installation
 
 1. Install JDK 21 and set `JAVA_HOME`. Use the included Maven 3.9.16 wrapper.
@@ -203,7 +222,7 @@ Phase 6 uses the existing schema. See [acceptance checks](docs/phase-6-checks.md
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.6.1-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.7.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

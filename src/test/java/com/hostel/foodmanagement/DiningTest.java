@@ -92,7 +92,7 @@ class DiningTest {
         assertThat(tickets(staff)).isEmpty();
         assertThat(tickets(owner).getFirst()).containsEntry("status","RESOLVED").doesNotContainEntry("closed",null);
         assertThat(db.queryForList("SELECT user_id FROM notification_recipients",Long.class))
-                .containsExactly(owner.getUserId(),owner.getUserId());
+                .containsExactlyInAnyOrder(admin.getUserId(),owner.getUserId(),owner.getUserId(),staff.getUserId());
         assertThatThrownBy(()->dining.respond(admin.getUserId(),id,new Response(revision(),"IN_PROGRESS",null,"Reopen")))
                 .hasMessageContaining("already closed");
     }

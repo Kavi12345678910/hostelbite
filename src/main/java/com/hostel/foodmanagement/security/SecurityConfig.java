@@ -1,6 +1,7 @@
 package com.hostel.foodmanagement.security;
 
 import com.hostel.foodmanagement.service.AccountService;
+import com.hostel.foodmanagement.service.PushSettings;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,15 +28,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain application(HttpSecurity http, AccountService accounts,
+    SecurityFilterChain application(HttpSecurity http, AccountService accounts, PushSettings push,
                                     @Value("${HOSTEL_REMEMBER_KEY:}") String key) throws Exception {
         if (!key.isBlank() && key.length() < 32) throw new IllegalArgumentException("Remember key too short");
         http.authorizeHttpRequests(routes -> routes
-                .requestMatchers("/login", "/css/**", "/images/**", "/vendor/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/login", "/css/**", "/images/**", "/vendor/**", "/js/**", "/error","/firebase-messaging-sw.js").permitAll()
                 .requestMatchers("/student/**", "/api/student/**").hasRole("STUDENT")
                 .requestMatchers("/staff/**", "/api/staff/**").hasRole("STAFF")
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/", "/profile", "/profile/password").authenticated()
+                .requestMatchers("/", "/profile", "/profile/password","/notifications","/notifications/**").authenticated()
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginPage("/login")
                 .successHandler((request, response, auth) -> {
@@ -53,7 +54,8 @@ public class SecurityConfig {
             .logout(out -> out.logoutSuccessUrl("/login?logout").deleteCookies("JSESSIONID"))
             .sessionManagement(session -> session.sessionFixation(fix -> fix.changeSessionId()))
             .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(
-                    "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")));
+                    "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                    +(push.enabled()?"; connect-src 'self' https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com":""))));
 
         // Check live permissions even when the browser still has a valid session.
         http.addFilterAfter((request, response, chain) -> {

@@ -117,6 +117,33 @@ fs.mkdirSync(folder,{recursive:true});
         }
         if (width===768) assert.match(await page.innerText('.ticket'),/before dinner/);
         await capture(role+'-complaints');
+        if (width<=900) await page.click('#navToggle');
+        await page.click('#inboxLink');
+        await page.waitForSelector('#inbox');
+        await capture(role+'-inbox');
+        if (role==='student') {
+          if (width===1440) {
+            assert.equal(await page.innerText('#unreadBadge'),'3');
+            await page.locator('.mail .mark').first().click();
+            await page.waitForSelector('.seen');
+            assert.equal(await page.innerText('#unreadBadge'),'2');
+            await page.click('.seen .mark');
+            await page.waitForSelector('.mail.fresh');
+            assert.equal(await page.innerText('#unreadBadge'),'3');
+          }
+          await page.selectOption('[name=type]:is(select)','SELECTION_DEADLINE');
+          await page.click('.jump button');
+          assert.equal(await page.locator('.mail').count(),1);
+          assert.match(await page.innerText('.mail'),/Choose or skip Breakfast/);
+          if (width===320) {
+            await page.click('form[action="/notifications/read-all"] button');
+            await page.waitForSelector('[role=status]');
+            await page.click('a[href*="unread=true"]');
+            assert.equal(await page.locator('.mail').count(),0);
+          }
+        } else if (width===768) {
+          assert.match(await page.innerText('.mailList'),role==='admin'?/New complaint/:/Assigned complaint/);
+        }
         await page.goto(base+'/'+role+'/feedback');
         if (role==='student' && width===1440) {
           await page.selectOption('#review select',{index:1});

@@ -75,18 +75,6 @@ public class DiningRepository {
         return ((Number)row.get("user_id")).longValue();
     }
 
-    public void notifyStudent(long actor,long recipient,long id,String state) {
-        db.update("""
-            INSERT INTO notifications(title,message,notification_type,created_by,sent_at)
-            VALUES (?,?,'COMPLAINT_UPDATE',?,NOW(6))
-            ""","Complaint #"+id,"Status: "+state.replace('_',' ').toLowerCase(Locale.ROOT)
-                +". Open Complaints to read the reply.",actor);
-        db.update("""
-            INSERT INTO notification_recipients(notification_id,user_id,delivered_at)
-            VALUES (LAST_INSERT_ID(),?,NOW(6))
-            """,recipient);
-    }
-
     public List<Map<String,Object>> unreviewed(long student) {
         return db.queryForList("""
             SELECT a.session_id AS id, t.meal_name AS meal,m.meal_date AS day

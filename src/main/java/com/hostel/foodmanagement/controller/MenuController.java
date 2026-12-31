@@ -3,6 +3,7 @@ package com.hostel.foodmanagement.controller;
 import com.hostel.foodmanagement.dto.MealPlan;
 import com.hostel.foodmanagement.entity.Account;
 import com.hostel.foodmanagement.service.MenuService;
+import org.springframework.beans.factory.annotation.Value;
 import java.time.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
@@ -69,8 +70,10 @@ public class MenuController {
     }
 
     @GetMapping("/admin/timings")
-    String timings(@RequestAttribute Account account,Model model) {
+    String timings(@RequestAttribute Account account,Model model,
+                   @Value("${hostel.deadline-reminder-minutes}") int deadlineMinutes) {
         PortalController.navigation(account,model,"timings");
+        model.addAttribute("deadlineMinutes",deadlineMinutes);
         model.addAttribute("types",service.defaults());
         return "admin/timings";
     }

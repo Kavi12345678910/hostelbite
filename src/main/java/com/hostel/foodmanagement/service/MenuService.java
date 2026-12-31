@@ -15,10 +15,13 @@ public class MenuService {
     private final DirectoryRepository log;
     private final Clock clock;
 
-    public MenuService(MenuRepository menus,DirectoryRepository log,Clock clock) {
+    private final NotificationService notices;
+
+    public MenuService(MenuRepository menus,DirectoryRepository log,Clock clock,NotificationService notices) {
         this.menus=menus;
         this.log=log;
         this.clock=clock;
+        this.notices=notices;
     }
 
     public LocalDateTime now() { return LocalDateTime.now(clock); }
@@ -59,7 +62,7 @@ public class MenuService {
                 throw new IllegalArgumentException("This change is not available.");
             String state=switch(e.action()){case "CANCEL"->"CANCELLED";case "DISABLE"->"DISABLED";default->"SCHEDULED";};
             menus.status(old.id(),state);
-            if (old.published()) menus.announce(actor,old.meal()+" · "+old.date(),"Meal status: "+state.toLowerCase(Locale.ROOT));
+            if (old.published()) notices.menu(actor,old.meal()+" · "+old.date(),"Meal status: "+state.toLowerCase(Locale.ROOT));
             log.audit(actor,"MEAL_"+state,"SESSION",old.id());
             return;
         }
@@ -79,7 +82,7 @@ public class MenuService {
         menus.menu(id,items,e.description());
         if (publish) {
             menus.publish(id,actor);
-            menus.announce(actor,old.meal()+" · "+e.date(),e.start()+" – "+e.end()+" · "+String.join(", ",items));
+            notices.menu(actor,old.meal()+" · "+e.date(),e.start()+" – "+e.end()+" · "+String.join(", ",items));
         }
         log.audit(actor,publish?"MENU_PUBLISHED":"DRAFT_SAVED","SESSION",id);
     }
@@ -96,7 +99,7 @@ public class MenuService {
                 count++;
             }
         }
-        if (count>0) menus.announce(actor,"New weekly menu","See "+count+" newly published meals for the week of "+first+".");
+        if (count>0) notices.menu(actor,"New weekly menu","See "+count+" newly published meals for the week of "+first+".");
         return count;
     }
 }

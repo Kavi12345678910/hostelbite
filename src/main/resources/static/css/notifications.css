@@ -1,0 +1,25 @@
+#unreadBadge{margin-left:auto;background:#ffcf76;color:#533509;border-radius:20px;padding:2px 7px;font-size:12px}
+#inboxLink{gap:10px}
+#navToggle.hasUnread::after{content:"";display:inline-block;border-radius:50%;height:9px;width:9px;background:#e87d16;vertical-align:top}
+.inbox .jump select{width:auto;margin:0;max-width:100%}
+.inbox .mailList{padding:0;overflow:hidden}
+.mail{display:flex;gap:20px;padding:24px 28px;border-left:5px solid transparent}
+.mail+.mail{border-top:1px solid var(--line)}
+.mail.fresh{background:#f1fbf5;border-left-color:var(--action)}
+.mailIcon{display:grid;place-items:center;border-radius:14px;background:#edf1ef;color:var(--muted);font-size:22px;width:46px;height:46px;flex-shrink:0}
+.fresh .mailIcon{background:#d2f2e4;color:var(--action)}
+.fresh .bi-alarm,.fresh .bi-cup-hot{background:#ffebc5;color:#93530b}
+.mailContent{flex:1;min-width:0}
+.mailContent h2{margin:9px 0;font-size:18px}
+.mailContent p{color:#475d55;white-space:pre-line;margin:0 0 10px}
+.mailContent .between{gap:6px 16px;font-size:13px}
+.mailContent small{margin:0}
+.mail .mark{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:10px;background:white;border:1px solid var(--line);color:var(--muted);font-weight:700;min-height:40px}
+.mail .mark:hover{color:var(--action);border-color:var(--action)}
+@media(max-width:600px){
+  .mail{padding:16px;gap:10px}
+  .mailIcon{height:32px;width:32px;font-size:16px;border-radius:10px}
+  .mailContent h2{font-size:16px}
+  .inbox .jump{width:100%}
+  .inbox .jump select{flex:1;min-width:145px}
+}
