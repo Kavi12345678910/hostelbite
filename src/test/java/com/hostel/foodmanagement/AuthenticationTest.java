@@ -80,6 +80,17 @@ class AuthenticationTest {
     }
 
     @Test
+    void staleLoginFormRequiresFreshSignIn() throws Exception {
+        register(Account.Role.STUDENT);
+        mvc.perform(post("/login").param("_csrf","obsolete-token").param("username",email).param("password",password))
+                .andExpect(redirectedUrl("/login?expired"))
+                .andExpect(org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated());
+        mvc.perform(get("/login?expired")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("This sign-in form expired.")));
+        signIn("/student/dashboard");
+    }
+
+    @Test
     void wrongPasswordsCauseTemporaryLock() throws Exception {
         register(Account.Role.STAFF);
         for (int i=0; i<5; i++) {

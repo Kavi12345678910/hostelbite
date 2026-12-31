@@ -222,7 +222,7 @@ See [Phase 7 checks and optional Firebase setup](docs/phase-7-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.7.0-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.7.1-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

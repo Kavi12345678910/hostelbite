@@ -12,6 +12,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
 
@@ -31,7 +33,17 @@ public class SecurityConfig {
     SecurityFilterChain application(HttpSecurity http, AccountService accounts, PushSettings push,
                                     @Value("${HOSTEL_REMEMBER_KEY:}") String key) throws Exception {
         if (!key.isBlank() && key.length() < 32) throw new IllegalArgumentException("Remember key too short");
-        http.authorizeHttpRequests(routes -> routes
+        var denied = new AccessDeniedHandlerImpl();
+        http.exceptionHandling(errors -> errors.accessDeniedHandler((request, response, error) -> {
+            // A form opened before a restart or session timeout carries an obsolete token.
+            if (error instanceof CsrfException && "POST".equals(request.getMethod())
+                    && "/login".equals(request.getRequestURI())
+                    && org.springframework.util.StringUtils.hasText(request.getParameter("_csrf"))) {
+                response.sendRedirect("/login?expired");
+                return;
+            }
+            denied.handle(request, response, error);
+        })).authorizeHttpRequests(routes -> routes
                 .requestMatchers("/login", "/css/**", "/images/**", "/vendor/**", "/js/**", "/error","/firebase-messaging-sw.js").permitAll()
                 .requestMatchers("/student/**", "/api/student/**").hasRole("STUDENT")
                 .requestMatchers("/staff/**", "/api/staff/**").hasRole("STAFF")
