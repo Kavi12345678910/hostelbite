@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Food log')}"></head>
+<body class="workspace">
+<div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage kitchen">
+  <header class="between">
+    <div><div class="eyebrow">Kitchen · End of service</div><h1>Food log</h1></div>
+    <form action="/staff/food" class="jump">
+      <input aria-label="Service date" name="date" type="date" required th:value="${date}" th:max="${today}">
+      <button class="outline">View day</button>
+    </form>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <section class="panel mint between">
+    <div><h2 th:text="${#temporals.format(date,'EEEE, d MMMM yyyy')}"></h2>
+      <small>Published meals appear when service closes. Enter weights in kilograms, to the nearest gram.</small></div>
+    <span class="pill" th:text="${report.recorded+' / '+report.rows.size()+' logged'}"></span>
+  </section>
+  <p class="panel empty" th:if="${report.rows.empty}"><i class="bi bi-clock"></i>No closed meals on this date. Try a previous day.</p>
+  <form class="panel foodEntry" method="post" th:action="@{/staff/food}" th:each="m:${report.rows}">
+    <input type="hidden" name="session" th:value="${m.id}">
+    <input type="hidden" name="date" th:value="${date}">
+    <input type="hidden" name="revision" th:value="${m.revision}">
+    <div class="between">
+      <div><h2 th:text="${m.meal}"></h2>
+        <small th:text="${m.selected+' selected · '+m.collected+' collected · '+m.missed+' missed'}"></small></div>
+      <span class="pill" th:classappend="${m.prepared==null?'pendingLog':''}" th:text="${m.prepared==null?'Awaiting entry':'Logged'}"></span>
+    </div>
+    <div class="weights">
+      <label>Prepared (kg)<input name="prepared" type="number" inputmode="decimal" min="0" max="9999999.999" step="0.001" required placeholder="0.000" th:value="${m.prepared}"></label>
+      <label>Distributed (kg)<input name="distributed" type="number" inputmode="decimal" min="0" max="9999999.999" step="0.001" required placeholder="0.000" th:value="${m.distributed}"></label>
+      <div class="remaining">Left over <output aria-live="polite">—</output></div>
+    </div>
+    <label>Notes (optional)<textarea name="remarks" maxlength="500" rows="2" placeholder="What affected portions or leftovers?" th:text="${m.remarks}"></textarea></label>
+    <div class="between"><small>Left over = prepared − distributed</small>
+      <button class="primary" th:text="${m.prepared==null?'Save food log':'Update entry'}"></button></div>
+  </form>
+</main>
+<script src="/js/food.js"></script>
+</body></html>

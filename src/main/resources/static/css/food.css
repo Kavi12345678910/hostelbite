@@ -1,0 +1,37 @@
+.kitchen,.kitchen .panel,.kitchen .jump{min-width:0}
+.kitchen .jump input{width:auto;max-width:100%;margin:0}
+.kitchen .jump .outline{min-height:46px}
+.kitchen .actions .primary{display:inline-flex;align-items:center;gap:8px}
+.kitchen .filters label:first-child{flex:1 1 125px}
+.kitchen .filters label:nth-child(2){flex-basis:175px}
+.kitchen .pendingLog,.remaining,.foodTotals .panel:last-child{background:#fff0d8;color:#8a4708}
+.weights,.foodTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.weights{align-items:end;margin:22px 0 16px}
+.remaining{padding:11px 16px;border-radius:14px;font-weight:700;font-size:13px}
+.remaining output,.foodTotals b{display:block;font-size:clamp(17px,1.6vw,25px);overflow-wrap:anywhere}
+.foodEntry .between:last-child,.reportScroll{margin-top:16px}
+.foodTotals{grid-template-columns:repeat(4,minmax(0,1fr))}
+.foodTotals .panel{padding:20px;font-size:14px;font-weight:700}
+.foodTotals i{margin-right:4px}
+.foodTotals b{margin-top:8px}
+.foodPlot{position:relative;height:230px}
+.reportScroll{overflow:auto}
+.reportScroll table{white-space:nowrap}
+.reportScroll details{white-space:normal;overflow-wrap:anywhere;width:150px;font-size:13px}
+.reportScroll summary{color:var(--action);cursor:pointer}
+@media(max-width:1120px){
+  .reportScroll .mealReport{grid-template-columns:repeat(2,minmax(0,1fr));white-space:normal}
+  .reportScroll .mealReport td:first-child{grid-column:auto;color:var(--action);font-weight:700}
+  .mealReport td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted)}
+  .reportScroll details{width:auto}
+  .foodTotals,.weights{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .remaining{grid-column:1/-1}
+}
+@media(max-width:560px){
+  .weights{grid-template-columns:1fr}
+  .kitchen .panel{padding:16px}
+  .kitchen .filters label,.kitchen .filters .primary,.kitchen .foodEntry button{flex-basis:100%}
+  .foodTotals{gap:8px}
+  .foodTotals .panel{padding:12px;font-size:12px}
+  .foodTotals i{display:none}
+}

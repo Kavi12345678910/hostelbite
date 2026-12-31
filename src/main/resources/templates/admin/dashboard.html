@@ -29,6 +29,7 @@
       <a th:href="@{/admin/feedback(days=${days})}">View feedback</a>
       <hr><p><i class="bi bi-recycle"></i> Food waste</p>
       <b th:text="${summary.waste == null ? 'No records' : summary.waste + '%'}"></b>
+      <a href="/admin/reports">Food &amp; attendance reports <i class="bi bi-arrow-right"></i></a>
     </section>
     <section th:replace="~{fragments/common :: demand}"></section>
     <section class="panel"><h2><a href="/admin/complaints">Complaints <i class="bi bi-arrow-right"></i></a></h2><b th:text="${summary.complaints}"></b> open

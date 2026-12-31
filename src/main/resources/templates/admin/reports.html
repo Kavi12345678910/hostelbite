@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Food reports')}"></head>
+<body class="workspace">
+<div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage kitchen">
+  <header class="between">
+    <div><div class="eyebrow">Kitchen &amp; attendance · IST</div><h1>Food reports</h1></div>
+    <div class="actions" th:unless="${report.rows.empty}">
+      <a class="outline" th:href="@{/admin/reports/pdf(date=${date},period=${period},meal=${report.meal})}"><i class="bi bi-file-pdf"></i> PDF</a>
+      <a class="primary" th:href="@{/admin/reports/xlsx(date=${date},period=${period},meal=${report.meal})}"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a>
+    </div>
+  </header>
+  <form class="panel filters" action="/admin/reports">
+    <label>Period<select name="period">
+      <option value="DAILY" th:selected="${period=='DAILY'}">Daily</option>
+      <option value="WEEKLY" th:selected="${period=='WEEKLY'}">Weekly</option>
+      <option value="MONTHLY" th:selected="${period=='MONTHLY'}">Monthly</option>
+    </select></label>
+    <label>Date in period<input type="date" name="date" required th:value="${date}"></label>
+    <label>Meal<select name="meal"><option value="">All meals</option>
+      <option th:each="t:${types}" th:selected="${t==report.meal}" th:text="${t}" th:value="${t}"></option>
+    </select></label>
+    <button class="primary">Apply filters</button>
+  </form>
+  <div class="between"><h2 th:text="${#temporals.format(report.from,'d MMM yyyy')+(report.to==report.from?'':' – '+#temporals.format(report.to,'d MMM yyyy'))}"></h2>
+    <small th:text="${report.recorded+' of '+report.rows.size()+' closed meals logged'}"></small></div>
+  <p class="panel empty" th:if="${report.rows.empty}"><i class="bi bi-calendar3"></i>No closed meals in this period.</p>
+  <th:block th:unless="${report.rows.empty}">
+    <section class="foodTotals">
+      <div class="panel"><i class="bi bi-basket"></i> Prepared<b th:text="${report.prepared==null?'—':report.prepared+' kg'}"></b></div>
+      <div class="panel"><i class="bi bi-check2-circle"></i> Distributed<b th:text="${report.distributed==null?'—':report.distributed+' kg'}"></b></div>
+      <div class="panel"><i class="bi bi-recycle"></i> Left over<b th:text="${report.leftover==null?'—':report.leftover+' kg'}"></b></div>
+      <div class="panel"><i class="bi bi-pie-chart"></i> Waste rate<b th:text="${report.waste==null?'—':report.waste+'%'}"></b></div>
+    </section>
+    <section class="panel">
+      <h2>Demand vs. collection</h2>
+      <p th:text="${report.selected+' selected · '+report.collected+' collected (including '+report.extra+' walk-ins) · '+report.missed+' missed'}"></p>
+      <div class="foodPlot"><canvas id="attendancePlot" role="img" aria-label="Selections and collections by date"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Food distribution</h2>
+      <p>Waste rate is total leftover weight divided by total prepared weight. Unlogged meals are excluded.</p>
+      <div class="foodPlot" th:if="${report.recorded>0}"><canvas id="weightPlot" role="img" aria-label="Distributed and leftover kilograms by date"></canvas></div>
+      <p class="notice" th:unless="${report.recorded>0}">Waiting for staff to log food weights.</p>
+    </section>
+    <section class="panel">
+      <h2>Meal breakdown</h2><small>Weights in kg · A dash means no food entry.</small>
+      <div class="reportScroll" tabindex="0">
+        <table><thead><tr><th>Date</th><th>Meal</th><th>Selected</th><th>Collected</th><th>Walk-ins</th><th>Missed</th><th>Prepared</th><th>Distributed</th><th>Left over</th></tr></thead>
+          <tbody><tr th:each="m:${report.rows}" class="mealReport" th:data-date="${m.date}" th:data-selected="${m.selected}" th:data-collected="${m.collected}" th:data-served="${m.distributed}" th:data-left="${m.leftover}">
+            <td th:text="${#temporals.format(m.date,'d MMM')}"></td><td><strong th:text="${m.meal}"></strong>
+              <details th:if="${!#strings.isEmpty(m.remarks)}"><summary>Notes</summary><p th:text="${m.remarks}"></p></details></td>
+            <td data-label="Selected" th:text="${m.selected}"></td><td data-label="Collected" th:text="${m.collected}"></td>
+            <td data-label="Walk-ins" th:text="${m.extra}"></td><td data-label="Missed" th:text="${m.missed}"></td>
+            <td data-label="Prepared (kg)" th:text="${m.prepared ?: '—'}"></td><td data-label="Distributed (kg)" th:text="${m.distributed ?: '—'}"></td>
+            <td data-label="Left over (kg)" th:text="${m.leftover ?: '—'}"></td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </th:block>
+</main>
+<script src="/vendor/chart.umd.js"></script><script src="/js/food.js"></script>
+</body></html>

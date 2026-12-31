@@ -3,7 +3,7 @@
 MCA project for advance meal selection, collection verification and food waste tracking.
 HostelBite provides Spring Security sign-in, three role dashboards, student and staff
 directories, personal profiles, meal timings, weekly planning, meal selection,
-attendance, complaints, meal feedback and personal notifications backed by MySQL.
+attendance, complaints, meal feedback, personal notifications, food logs and reports backed by MySQL.
 
 ## Run on the configured Windows machine
 
@@ -204,6 +204,23 @@ refreshes every 30 seconds while the visible page is in active use.
 
 See [Phase 7 checks and optional Firebase setup](docs/phase-7-checks.md).
 
+## Phase 8: food logs and reports
+
+* Staff open `/staff/food` after service closes. Choose a date, enter prepared
+  and distributed weights in kg, and optionally record kitchen notes. The server
+  calculates leftovers, checks precision to 0.001 kg and audits corrections.
+  A stale edit requires reviewing the saved values before retrying.
+* Administrators use `/admin/reports` for daily, Monday–Sunday or calendar-month
+  summaries. Choose any date in the desired period and filter by meal. The PDF
+  and Excel downloads use the applied filters. Attendance measures meal counts,
+  not kilograms. Walk-ins count as collections but do not change selections.
+* Reports include closed, published sessions. The waste rate is 100 times
+  total leftover kg divided by total prepared kg for logged meals. Unlogged
+  weights are missing, not zero. A zero denominator has no percentage.
+  This measures undistributed food, not waste on students' plates.
+
+No migration is needed. See [Phase 8 checks](docs/phase-8-checks.md).
+
 ## Fresh installation
 
 1. Install JDK 21 and set `JAVA_HOME`. Use the included Maven 3.9.16 wrapper.
@@ -222,7 +239,7 @@ See [Phase 7 checks and optional Firebase setup](docs/phase-7-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.7.1-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.8.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

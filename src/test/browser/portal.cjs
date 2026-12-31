@@ -72,6 +72,20 @@ fs.mkdirSync(folder,{recursive:true});
           await page.waitForSelector('a:text("Show entire month")');
         } else {
           if (role==='staff') {
+            await page.goto(base+'/staff/food');
+            const lunch=page.locator('.foodEntry').filter({hasText:'Lunch'});
+            if (width===1440) {
+              await lunch.locator('[name=prepared]').fill('10');
+              await lunch.locator('[name=distributed]').fill('11');
+              assert.equal(await lunch.evaluate(f=>f.checkValidity()),false);
+              await lunch.locator('[name=distributed]').fill('9');
+              assert.match(await lunch.innerText('output'),/1.000 kg · 10.0%/);
+              await lunch.locator('textarea').fill('Smaller second servings today.');
+              await lunch.locator('button').click();
+              await page.waitForSelector('[role=status]');
+            }
+            assert.equal(await lunch.locator('[name=distributed]').inputValue(),'9.000');
+            await capture('food-log');
             await page.goto(base+'/staff/demand?date='+process.env.OPEN_DATE);
             await capture('demand');
             assert.deepEqual(await page.locator('.rosterStats b').allTextContents(),
@@ -80,6 +94,21 @@ fs.mkdirSync(folder,{recursive:true});
             await page.fill('[name=q]','Meera');
             await page.click('.filters button');
             assert.equal(await page.locator('tbody tr').count(),width===768?2:1);
+          } else {
+            await page.goto(base+'/admin/reports');
+            await page.waitForSelector('#weightPlot');
+            await capture('food-report');
+            await page.selectOption('[name=period]','DAILY');
+            await page.selectOption('[name=meal]','Lunch');
+            await page.click('.filters button');
+            await page.waitForSelector('.mealReport');
+            assert.equal(await page.locator('.mealReport').count(),1);
+            assert.deepEqual(await page.locator('.foodTotals b').allTextContents(),['10.000 kg','9.000 kg','1.000 kg','10.0%']);
+            if (width===1440) for (const format of ['pdf','xlsx']) {
+              const [file]=await Promise.all([page.waitForEvent('download'),page.click(`a[href*="/reports/${format}"]`)]);
+              assert.equal(await file.failure(),null);
+              await file.saveAs(`target/sample-food-report.${format}`);
+            }
           }
           await page.goto(base+'/'+role+'/attendance');
           await capture(role+'-attendance');
