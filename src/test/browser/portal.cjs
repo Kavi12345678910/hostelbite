@@ -96,6 +96,52 @@ fs.mkdirSync(folder,{recursive:true});
         if (width <= 900) await page.click('#navToggle');
         await page.goto(base+'/profile');
         await capture('profile-'+role);
+        await page.goto(base+'/'+role+'/complaints');
+        if (role==='student' && width===1440) {
+          await page.selectOption('#ticket [name=category]',{label:'Hygiene'});
+          await page.fill('#ticket [name=subject]','Dining hall washbasin');
+          await page.fill('#ticket [name=description]','The soap dispenser near the entrance needs a refill.');
+          await capture('new-complaint');
+          await page.click('#ticket button');
+          await page.waitForSelector('[role=status]');
+        }
+        if (role==='admin' && (width===1440 || width===320)) {
+          await page.click('.respond summary');
+          await page.selectOption('.respond [name=assigned]',{index:1});
+          await page.selectOption('.respond [name=status]',width===1440?'IN_PROGRESS':'RESOLVED');
+          await page.fill('.respond textarea',width===1440?'The kitchen team will check before dinner.':'The dispenser has been refilled.');
+          await capture('complaint-response');
+          await page.click('.respond button');
+          await page.waitForSelector('[role=status]');
+          await page.waitForSelector(width===1440?'.IN_PROGRESS':'.RESOLVED');
+        }
+        if (width===768) assert.match(await page.innerText('.ticket'),/before dinner/);
+        await capture(role+'-complaints');
+        await page.goto(base+'/'+role+'/feedback');
+        if (role==='student' && width===1440) {
+          await page.selectOption('#review select',{index:1});
+          await page.click('#review [value="5"]');
+          await page.fill('#review textarea','The dal was delicious. Please serve it again.');
+          await capture('rate-meal');
+          for (const w of [768,390,320]) {
+            await page.setViewportSize({width:w,height:844});
+            // Chart.js resizes its canvas asynchronously after the viewport changes.
+            await page.waitForFunction(()=>document.querySelector('#ratings').clientWidth<=document.querySelector('.scoreChart').clientWidth);
+            assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),w);
+            await page.screenshot({path:`${folder}/rate-meal-${w}.png`,fullPage:true});
+          }
+          await page.setViewportSize({width,height});
+          await page.click('#review button');
+          await page.waitForSelector('[role=status]');
+        }
+        await page.waitForSelector('#ratings');
+        assert.match(await page.innerText('.reviewRow:first-of-type'),/delicious/);
+        await capture(role+'-feedback');
+        await page.selectOption('.filters [name=days]','7');
+        await page.click('.filters button');
+        assert.equal(await page.inputValue('[name=days]'),'7');
+        await page.click('.pager a');
+        await page.waitForSelector('.pager a:text("Previous")');
         if (role!=='admin') {
           await page.goto(base+'/'+role+'/collection');
           await page.click('#issue button');

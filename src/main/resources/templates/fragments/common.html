@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/css/management.css">
   <link rel="stylesheet" href="/css/meals.css">
   <link rel="stylesheet" href="/css/collection.css">
+  <link rel="stylesheet" href="/css/dining.css">
   <script defer src="/js/portal.js"></script>
 </head>
 <body>
@@ -35,6 +36,8 @@
       <a th:if="${role!='admin'}" th:href="${'/'+role+'/collection'}" th:classappend="${section=='collection'?'selected':''}"><i class="bi bi-qr-code-scan"></i><span th:text="${role=='staff'?'Verify meals':'Collect meal'}"></span></a>
       <a th:if="${role=='staff'}" href="/staff/demand" th:classappend="${section=='demand'?'selected':''}"><i class="bi bi-people"></i>Meal demand</a>
       <a th:unless="${role=='student'}" th:href="${'/'+role+'/attendance'}" th:classappend="${section=='attendance'?'selected':''}"><i class="bi bi-clipboard-check"></i>Meal attendance</a>
+      <a th:href="${'/'+role+'/complaints'}" th:classappend="${section=='complaints'?'selected':''}"><i class="bi bi-chat-square-text"></i>Complaints</a>
+      <a th:href="${'/'+role+'/feedback'}" th:classappend="${section=='feedback'?'selected':''}"><i class="bi bi-star"></i>Meal feedback</a>
       <th:block th:if="${section==null}">
       <a href="#meals"><i class="bi bi-cup-hot"></i><span th:text="${role=='student' ? 'Today’s menu' : 'Meal demand'}"></span></a>
       <a th:if="${role=='student'}" href="#attendance"><i class="bi bi-calendar2-check"></i>Attendance</a>

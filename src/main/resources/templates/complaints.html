@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Complaints')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage dining" th:with="base=${'/'+role+'/complaints'}">
+  <header class="between">
+    <div><div class="eyebrow">Dining support</div>
+      <h1 th:text="${role=='student'?'My complaints':(role=='staff'?'Assigned complaints':'Complaint inbox')}"></h1>
+    </div>
+    <a class="outline" th:href="${'/'+role+'/feedback'}"><i class="bi bi-star"></i> Meal feedback</a>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <details th:if="${role=='student'}" class="panel newTicket" th:open="${problem!=null or rows.empty and status=='' and q=='' and category==''}">
+    <summary><i class="bi bi-plus-circle"></i> New complaint</summary>
+    <p>Tell the hostel team what went wrong. Include the meal, date and location if relevant.</p>
+    <form method="post" th:action="@{/student/complaints}" id="ticket">
+      <div class="fields">
+        <label>Category<select name="category" required><option value="">Choose a category</option>
+          <option th:each="c:${categories}" th:text="${c}" th:selected="${draft?.category==c}"></option>
+        </select></label>
+        <label>Subject<input name="subject" required maxlength="200" th:value="${draft?.subject}" placeholder="Briefly describe the issue"></label>
+      </div>
+      <label>Description<textarea rows="4" name="description" maxlength="3000" required th:text="${draft?.description}"></textarea></label>
+      <div class="between"><small>Visible to administrators and assigned staff.</small>
+        <button class="primary"><i class="bi bi-send"></i> Submit complaint</button></div>
+    </form>
+  </details>
+  <form class="panel filters" method="get" th:action="${base}">
+    <label>Search<input name="q" maxlength="200" placeholder="Subject or complaint number" th:value="${q}"></label>
+    <label>Category<select name="category"><option value="">All categories</option>
+      <option th:each="c:${categories}" th:text="${c}" th:selected="${category==c}"></option>
+    </select></label>
+    <label>Status<select name="status"><option value="">All statuses</option>
+      <option th:each="s:${states}" th:text="${#strings.replace(s,'_',' ')}" th:value="${s}" th:selected="${status==s}"></option>
+    </select></label>
+    <button class="outline">Apply</button><a class="outline" th:href="${base}">Reset</a>
+  </form>
+  <section class="panel" th:if="${rows.empty}">
+    <p class="empty"><i class="bi bi-inbox"></i><span th:text="${role=='staff'?'No matching assignments.':'No complaints to show.'}"></span></p>
+  </section>
+  <article class="panel ticket" th:each="r:${rows}">
+    <div class="between">
+      <div class="eyebrow" th:text="${'#'+r.id+' · '+r.category}"></div>
+      <span th:class="${'pill '+r.status}" th:text="${#strings.replace(r.status,'_',' ')}"></span>
+    </div>
+    <h2 th:text="${r.subject}"></h2>
+    <small th:text="${(role=='student'?'':r.author+' · '+r.roll+' · ')+r.opened+' IST'}"></small>
+    <p class="prose" th:text="${r.description}"></p>
+    <small th:if="${r.assignee!=null}" th:text="${'Assigned to '+r.assignee}"></small>
+    <div class="reply" th:if="${r.reply!=null}"><strong><i class="bi bi-chat-left-text"></i> Administrator response</strong>
+      <p class="prose" th:text="${r.reply}"></p>
+      <small th:if="${r.closed!=null}" th:text="${'Closed '+r.closed+' IST'}"></small>
+    </div>
+    <details th:if="${role=='admin' and r.closed==null}" class="respond">
+      <summary>Respond or assign</summary>
+      <form method="post" th:action="@{/admin/complaints/{id}(id=${r.id})}">
+        <input type="hidden" name="revision" th:value="${r.revision}">
+        <div class="fields">
+          <label>Set status<select name="status" required>
+            <option th:each="s:${actions}" th:value="${s}" th:text="${#strings.replace(s,'_',' ')}"></option>
+          </select></label>
+          <label>Assign to<select name="assigned"><option value="">Unassigned</option>
+            <option th:each="person:${team}" th:value="${person.id}" th:selected="${person.id==r.assigned}"
+                    th:text="${person.name+' · '+person.code}"></option>
+          </select></label>
+        </div>
+        <label>Reply to student<textarea name="response" maxlength="2000" rows="3" required th:text="${r.reply}"></textarea></label>
+        <div class="between"><small>Resolved and rejected complaints are closed permanently.</small>
+          <button class="primary" data-confirm="Update this complaint and notify the student?">Send response</button></div>
+      </form>
+    </details>
+  </article>
+  <div class="between" th:if="${page>1 or more}">
+    <a class="outline" th:if="${page>1}" th:href="@{${base}(page=${page-1},q=${q},status=${status},category=${category})}">Previous</a>
+    <small th:text="${'Page '+page}"></small>
+    <a class="outline" th:if="${more}" th:href="@{${base}(page=${page+1},q=${q},status=${status},category=${category})}">Next</a>
+  </div>
+</main></body></html>

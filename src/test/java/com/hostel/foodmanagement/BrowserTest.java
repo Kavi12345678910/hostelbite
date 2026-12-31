@@ -89,6 +89,7 @@ class BrowserTest {
                 }
             }
             for (var id : created) {
+                db.update("DELETE c FROM complaints c JOIN students p USING(student_id) WHERE p.user_id=?",id);
                 db.update("DELETE FROM audit_logs WHERE user_id=?",id);
                 db.update("DELETE FROM students WHERE user_id=?",id);
                 db.update("DELETE FROM staff WHERE user_id=?",id);
@@ -142,7 +143,8 @@ class BrowserTest {
                     SELECT ?,session_id,'COLLECTED','MANUAL',TIMESTAMP(meal_date,start_time),?,'Camera unavailable'
                     FROM meal_sessions WHERE session_id=?
                     """,student,staff,id);
-                db.update("INSERT INTO feedback(student_id,session_id,rating) VALUES (?,?,?)",student,id,4+i%2);
+                if (i!=0 || !meal.equals("Lunch"))
+                    db.update("INSERT INTO feedback(student_id,session_id,rating) VALUES (?,?,?)",student,id,4+i%2);
                 int leftover = 1+i%3;
                 db.update("""
                     INSERT INTO food_wastage(session_id,prepared_quantity,distributed_quantity,leftover_quantity,recorded_by)

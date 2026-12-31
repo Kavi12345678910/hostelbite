@@ -2,8 +2,8 @@
 
 MCA project for advance meal selection, collection verification and food waste tracking.
 HostelBite provides Spring Security sign-in, three role dashboards, student and staff
-directories, personal profiles, meal timings, weekly planning, meal selection
-and attendance backed by MySQL.
+directories, personal profiles, meal timings, weekly planning, meal selection,
+attendance, complaints and meal feedback backed by MySQL.
 
 ## Run on the configured Windows machine
 
@@ -162,6 +162,29 @@ the default launcher listens on the PC's loopback interface only. Frames are
 decoded locally with jsQR; only the token is submitted. ZXing renders QR images.
 See [Phase 5 acceptance checks](docs/phase-5-checks.md).
 
+## Phase 6: complaints and feedback
+
+* Students open **Complaints** (`/student/complaints`) to file a categorized
+  issue, track its status and view the latest reply. Search by subject or
+  number and filter by category or status. Only the student who submitted
+  the complaint, administrators and the assigned staff account can see it.
+* Administrators use `/admin/complaints` → **Respond or assign**. Select
+  In progress, Resolved or Rejected, optionally assign active staff and send
+  a reply. The student receives an in-app notification. Closed complaints
+  are final. An outdated form cannot overwrite a more recent update.
+* Staff can read their own assignments at `/staff/complaints`. Only admins
+  can send responses or change complaint status.
+* Students open `/student/feedback` to select a collected meal, give it
+  1–5 stars and optionally leave a comment. Both QR and manually verified
+  meals qualify. Each student can submit once per meal. Students see only
+  their own reviews and ratings.
+* `/admin/feedback` and `/staff/feedback` show all ratings and comments
+  without author details. Use meal type and date range to compare averages,
+  rating distribution and paginated reviews. Filters apply to the date of
+  service (IST), not the submission date. All time is the default.
+
+Phase 6 uses the existing schema. See [acceptance checks](docs/phase-6-checks.md).
+
 ## Fresh installation
 
 1. Install JDK 21 and set `JAVA_HOME`. Use the included Maven 3.9.16 wrapper.
@@ -180,7 +203,7 @@ See [Phase 5 acceptance checks](docs/phase-5-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.5.3-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-0.6.0-SNAPSHOT.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

@@ -29,6 +29,7 @@
         <b th:text="${student.collected + ' / ' + student.total}"></b> meals collected
         <progress aria-label="Monthly attendance" th:max="${student.total > 0 ? student.total : 1}" th:value="${student.collected}"></progress>
         <a href="/student/history">View meal history <i class="bi bi-arrow-right"></i></a>
+        <a class="d-block" href="/student/feedback">Rate a meal <i class="bi bi-star"></i></a>
         <small th:if="${student.roll_number}" th:text="${student.roll_number + ' · ' + student.hostel_name + ' · Room ' + student.room_number}"></small>
       </section>
       <section id="activity" class="panel"><h2>Notifications</h2>

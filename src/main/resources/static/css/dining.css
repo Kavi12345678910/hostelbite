@@ -1,0 +1,35 @@
+.dining .panel,.dining .fields>*{min-width:0;overflow-wrap:anywhere}
+.dining .newTicket{border-left:5px solid var(--action)}
+.dining summary{cursor:pointer;font-size:16px}
+.dining .fields,.dining textarea,.dining form>.between{margin-block:16px}
+.dining .ticket h2{margin:12px 0 4px}
+.dining .prose{white-space:pre-wrap;margin:12px 0;line-height:1.65}
+.dining .respond,.reviewRow{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.dining .reply{background:#eaf7ee;padding:18px;border-radius:14px;margin-top:18px}
+.dining .IN_PROGRESS{color:#284c91;background:#e3ecff}
+.dining .REJECTED{color:#962810;background:#ffe7df}
+.dining .RESOLVED{color:#006343;background:#d8f6e7}
+.dining legend{font-size:13px;font-weight:700;float:none;margin:0}
+.starPicker{display:flex;margin-top:7px;max-width:260px}
+.starPicker label{position:relative;cursor:pointer;flex:1;text-align:center;font-size:27px;color:#b9c3bf;line-height:46px}
+.starPicker input[type=radio]{opacity:0;position:absolute;inset:0;cursor:pointer;margin:0}
+.starPicker label:focus-within{outline:2px solid var(--action);border-radius:10px}
+.starPicker:not(:hover) label:has(:checked),.starPicker:not(:hover) label:has(~label :checked),
+.starPicker label:hover,.starPicker label:has(~label:hover),.stars,.distribution i{color:#dc820e}
+.distribution,.bucket{display:flex;align-items:center;gap:16px}
+.distribution{margin-top:22px;flex-wrap:wrap;gap:28px}
+.distribution .stretch{min-width:min(190px,100%)}
+.distribution .score{font-size:42px;letter-spacing:-.05em;margin-right:8px}
+.bucket{font-size:13px;min-height:32px}
+.bucket span{min-width:30px}
+.bucket progress{margin:0;flex:1;width:0}
+.scoreChart{position:relative;height:160px;margin:14px 0;min-width:0}
+.scoreChart canvas{max-width:100%}
+.stars i{margin-left:4px}
+.dining .foodHeading .outline{background:white;color:var(--deep)}
+@media(max-width:560px){
+  .dining form .primary,.dining .filters label{width:100%;flex-basis:100%}
+  .dining .filters .outline{flex:1}
+  .dining .panel{padding:18px}
+  .distribution{gap:12px}
+}

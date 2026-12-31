@@ -26,11 +26,12 @@
     <section class="panel mint"><h2 th:text="${'Last ' + days + ' days'}"></h2>
       <p><i class="bi bi-star-fill"></i> Student rating</p>
       <b th:text="${summary.rating == null ? 'No ratings' : summary.rating + ' / 5'}"></b>
+      <a th:href="@{/admin/feedback(days=${days})}">View feedback</a>
       <hr><p><i class="bi bi-recycle"></i> Food waste</p>
       <b th:text="${summary.waste == null ? 'No records' : summary.waste + '%'}"></b>
     </section>
     <section th:replace="~{fragments/common :: demand}"></section>
-    <section class="panel"><h2>Complaints</h2><b th:text="${summary.complaints}"></b> open
+    <section class="panel"><h2><a href="/admin/complaints">Complaints <i class="bi bi-arrow-right"></i></a></h2><b th:text="${summary.complaints}"></b> open
       <p th:if="${complaints.empty}" class="empty"><i class="bi bi-chat-square-text"></i>No complaints received.</p>
       <div class="between" th:each="c : ${complaints}"><span class="pill" th:text="${c.state}"></span><strong th:text="${c.amount}"></strong></div>
     </section>

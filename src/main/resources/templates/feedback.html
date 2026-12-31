@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Meal feedback')}"></head>
+<body class="workspace"><div th:replace="~{fragments/common :: navigation}"></div>
+<main class="manage dining" th:with="base=${'/'+role+'/feedback'}">
+  <header class="between foodHeading"><div><div class="eyebrow" th:text="${role=='student'?'Your dining experience':'Student ratings'}"></div>
+    <h1>Meal feedback</h1></div>
+    <a class="outline" th:href="${'/'+role+'/complaints'}">Complaints <i class="bi bi-arrow-right"></i></a>
+  </header>
+  <div th:replace="~{fragments/common :: alerts}"></div>
+  <section class="panel" th:if="${role=='student'}">
+    <h2>How was your meal?</h2>
+    <p th:if="${available.empty}">You’re all caught up. Meals appear here after collection, with one rating per meal.</p>
+    <form id="review" th:unless="${available.empty}" method="post" th:action="@{/student/feedback}">
+      <div class="fields">
+        <label>Collected meal<select name="session" required><option value="">Choose a meal</option>
+          <option th:each="m:${available}" th:value="${m.id}" th:text="${m.meal+' · '+m.day}" th:selected="${draft?.session==m.id}"></option>
+        </select></label>
+        <fieldset><legend>Rating</legend>
+          <div class="starPicker">
+            <label th:each="i:${#numbers.sequence(1,5)}">
+              <input type="radio" name="rating" th:value="${i}" th:checked="${draft?.rating==i}" required>
+              <i class="bi bi-star-fill" aria-hidden="true"></i><span class="visually-hidden" th:text="${i+' out of 5'}"></span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <label>Comments (optional)<textarea name="comments" rows="3" maxlength="1500" placeholder="What did you enjoy? What could be better?" th:text="${draft?.comments}"></textarea></label>
+      <div class="between"><small>One rating per collected meal. Comments are shared with the dining team.</small>
+        <button class="primary">Submit rating</button></div>
+    </form>
+  </section>
+  <form method="get" th:action="${base}" class="panel filters">
+    <label>Meal date<select name="days"><option value="0">All time</option>
+      <option value="7" th:selected="${days==7}">Last 7 days</option>
+      <option value="30" th:selected="${days==30}">Last 30 days</option>
+      <option value="90" th:selected="${days==90}">Last 90 days</option>
+    </select></label>
+    <label>Meal<select name="type"><option value="">All meals</option>
+      <option th:each="t:${types}" th:value="${t.meal_type_id}" th:text="${t.meal_name}" th:selected="${type==t.meal_type_id}"></option>
+    </select></label>
+    <button class="outline">Apply</button><a class="outline" th:href="${base}">Reset</a>
+  </form>
+  <div class="layout" th:if="${total>0}">
+    <section class="panel">
+      <h2 th:text="${role=='student'?'My ratings':'Rating distribution'}"></h2>
+      <div class="distribution">
+        <div><strong class="score" th:text="${average}"></strong><i class="bi bi-star-fill"></i>
+          <small th:text="${total+(total==1?' rating':' ratings')}"></small></div>
+        <div class="stretch"><div class="bucket" th:each="i:${#numbers.sequence(5,1,-1)}">
+          <span th:text="${i+' ★'}"></span><progress th:aria-label="${i+' stars'}" th:max="${total}" th:value="${counts[i]}"></progress>
+          <strong th:text="${counts[i]}"></strong></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel mint"><h2>Average by meal</h2>
+      <div class="scoreChart"><canvas id="ratings" role="img" aria-label="Average rating by meal out of five"></canvas></div>
+      <div class="between"><small th:each="s:${scores}" th:data-label="${s.key}" th:data-score="${s.value}" th:text="${s.key+' · '+s.value}"></small></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2 th:text="${role=='student'?'My feedback history':'Student feedback'}"></h2>
+    <p class="empty" th:if="${rows.empty}"><i class="bi bi-stars"></i>No feedback for this period.</p>
+    <article class="reviewRow" th:each="r:${rows}">
+      <div class="between"><div><strong th:text="${r.meal}"></strong><small th:text="${r.day}"></small></div>
+        <span class="stars" th:aria-label="${r.rating+' out of 5'}"><i th:each="i:${#numbers.sequence(1,5)}" class="bi" th:classappend="${i<=r.rating?'bi-star-fill':'bi-star'}"></i></span>
+      </div>
+      <p th:if="${!#strings.isEmpty(r.comments)}" class="prose" th:text="${r.comments}"></p>
+    </article>
+    <div class="between pager" th:if="${page>1 or more}">
+      <a class="outline" th:if="${page>1}" th:href="@{${base}(page=${page-1},days=${days},type=${type})}">Previous</a>
+      <small th:text="${'Page '+page}"></small>
+      <a class="outline" th:if="${more}" th:href="@{${base}(page=${page+1},days=${days},type=${type})}">Next</a>
+    </div>
+  </section>
+</main>
+<th:block th:if="${total>0}"><script src="/vendor/chart.umd.js"></script><script src="/js/feedback.js"></script></th:block>
+</body></html>
