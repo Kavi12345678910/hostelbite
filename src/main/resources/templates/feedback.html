@@ -20,7 +20,8 @@
           <div class="starPicker">
             <label th:each="i:${#numbers.sequence(1,5)}">
               <input type="radio" name="rating" th:value="${i}" th:checked="${draft?.rating==i}" required>
-              <i class="bi bi-star-fill" aria-hidden="true"></i><span class="visually-hidden" th:text="${i+' out of 5'}"></span>
+              <i class="bi bi-star" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
+              <span class="visually-hidden" th:text="${i+' out of 5'}"></span>
             </label>
           </div>
         </fieldset>
@@ -63,7 +64,7 @@
     <p class="empty" th:if="${rows.empty}"><i class="bi bi-stars"></i>No feedback for this period.</p>
     <article class="reviewRow" th:each="r:${rows}">
       <div class="between"><div><strong th:text="${r.meal}"></strong><small th:text="${r.day}"></small></div>
-        <span class="stars" th:aria-label="${r.rating+' out of 5'}"><i th:each="i:${#numbers.sequence(1,5)}" class="bi" th:classappend="${i<=r.rating?'bi-star-fill':'bi-star'}"></i></span>
+        <span class="stars" role="img" th:aria-label="${r.rating+' out of 5'}"><i th:each="i:${#numbers.sequence(1,r.rating)}" class="bi bi-star-fill" aria-hidden="true"></i></span>
       </div>
       <p th:if="${!#strings.isEmpty(r.comments)}" class="prose" th:text="${r.comments}"></p>
     </article>

@@ -120,8 +120,13 @@ fs.mkdirSync(folder,{recursive:true});
         await page.goto(base+'/'+role+'/feedback');
         if (role==='student' && width===1440) {
           await page.selectOption('#review select',{index:1});
-          await page.click('#review [value="5"]');
+          for (const rating of [5,1,3]) {
+            await page.click(`#review [name=rating][value="${rating}"]`);
+            await page.hover('#review [name=rating][value="4"]');
+            assert.equal(await page.locator('.starPicker .bi-star-fill:visible').count(),rating);
+          }
           await page.fill('#review textarea','The dal was delicious. Please serve it again.');
+          assert.equal(await page.locator('.starPicker .bi-star-fill:visible').count(),3);
           await capture('rate-meal');
           for (const w of [768,390,320]) {
             await page.setViewportSize({width:w,height:844});
@@ -136,6 +141,7 @@ fs.mkdirSync(folder,{recursive:true});
         }
         await page.waitForSelector('#ratings');
         assert.match(await page.innerText('.reviewRow:first-of-type'),/delicious/);
+        assert.equal(await page.locator('.reviewRow:first-of-type .stars i').count(),3);
         await capture(role+'-feedback');
         await page.selectOption('.filters [name=days]','7');
         await page.click('.filters button');
