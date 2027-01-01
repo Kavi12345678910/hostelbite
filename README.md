@@ -5,6 +5,12 @@ HostelBite provides Spring Security sign-in, three role dashboards, student and 
 directories, personal profiles, meal timings, weekly planning, meal selection,
 attendance, complaints, meal feedback, personal notifications, food logs and reports backed by MySQL.
 
+## Phase 9 · Release 1.0.0
+
+[Project report](docs/final/HostelBite.pdf) · [Editable Word copy](docs/final/HostelBite.docx) ·
+[Runbook](docs/final/deployment.md) · [Viva preparation](docs/final/viva.md) ·
+[Verification evidence](docs/final/results.md)
+
 ## Run on the configured Windows machine
 
 Start the MySQL 8.0 server on 127.0.0.1:3306. In PowerShell:
@@ -12,7 +18,7 @@ Start the MySQL 8.0 server on 127.0.0.1:3306. In PowerShell:
 ```powershell
 cd 'D:\final year project mca\digital-hostel-food-management'
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -Command '. .\local-env.ps1; .\mvnw.cmd verify'
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-admin.ps1 -FirstAdmin
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-admin.ps1
 ```
 
 The policy applies to that PowerShell process only. The helper selects the local
@@ -20,13 +26,10 @@ Microsoft JDK 21 and loads Windows user-encrypted database credentials from
 `%LOCALAPPDATA%\HostelFood\hostel_app.xml` and `hostel_test.xml`. They are bound
 to the current Windows account and computer. Do not copy them into Git.
 
-Enter a valid email and a new password (at least 12 characters, at most 72 UTF-8 bytes).
-Visit http://127.0.0.1:8081/login after startup. Only the first admin is created.
-Stop with Ctrl+C. For subsequent launches use:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-admin.ps1
-```
+Visit http://127.0.0.1:8081/login after startup. Stop with Ctrl+C.
+Only on a new installation without an administrator, append `-FirstAdmin` to
+the launcher command. Enter a valid email and a new password (at least 12
+characters, at most 72 UTF-8 bytes).
 
 ## Sign-in and permissions
 
@@ -239,7 +242,7 @@ No migration is needed. See [Phase 8 checks](docs/phase-8-checks.md).
    The example is a reference, not an automatically loaded file. Database passwords
    are required; Firebase is not needed. On a fresh installation skip `local-env.ps1`.
 5. Run `.\mvnw.cmd verify` and `.\mvnw.cmd spring-boot:run` (Unix: `./mvnw`).
-   The executable is `target/digital-hostel-food-management-0.8.0-SNAPSHOT.jar`.
+   The executable is `target/digital-hostel-food-management-1.0.0.jar`.
    For non-local MySQL configure a trusted certificate and `DB_SSL_MODE=VERIFY_IDENTITY`.
 
 ## Database overview

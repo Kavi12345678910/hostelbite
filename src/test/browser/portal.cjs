@@ -8,9 +8,11 @@ fs.mkdirSync(folder,{recursive:true});
 (async () => {
   const browser = await chromium.launch({channel:'chrome'});
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext();
+    const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];
+    const timings = {};
     let pass;
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror',e => errors.push(e.message));
@@ -49,6 +51,35 @@ fs.mkdirSync(folder,{recursive:true});
           assert.deepEqual(await page.evaluate(()=>Chart.getChart('trend').data.datasets.map(d=>d.data.at(-1))),[3,2,10]);
         }
         await capture(role);
+        if (width===390) {
+          await page.click('#navToggle');
+          await page.keyboard.press('Escape');
+          assert.equal(await page.getAttribute('#navToggle','aria-expanded'),'false');
+          assert.equal(await page.evaluate(()=>document.activeElement.id),'navToggle');
+        }
+        if (width===1440) {
+          const probe=await page.context().newPage();
+          const route=role==='admin'?'/admin/reports':role==='student'?'/student/history':'/staff/food';
+          const samples=[];
+          for (let i=0;i<6;i++) {
+            const response=await probe.goto(base+route);
+            assert.equal(response.status(),200);
+            assert.equal(probe.url(),base+route);
+            assert.match(response.headers()['cache-control'],/no-store/);
+            assert.match(response.headers()['content-security-policy'],/frame-ancestors 'none'/);
+            if (i) samples.push(Math.round(await probe.evaluate(()=>performance.getEntriesByType('navigation')[0].responseEnd)));
+          }
+          timings[route]=samples;
+          if (role==='student') {
+            const denial=await probe.goto(base+'/admin/reports');
+            assert.equal(denial.status(),403);
+            assert.equal(await probe.innerText('h1'),'Access denied');
+            await probe.screenshot({path:`${folder}/access-denied.png`});
+            await probe.click('main a');
+            await probe.waitForURL(base+'/student/dashboard');
+          }
+          await probe.close();
+        }
         if (role === 'admin') {
           await page.click('a[href*="days=30"]');
           await page.waitForSelector('.on[href*="days=30"]');
@@ -367,6 +398,7 @@ fs.mkdirSync(folder,{recursive:true});
     assert.match(await walk.innerText('tbody'),/MANUAL/);
     await walk.close();
     assert.deepEqual(errors,[]);
+    fs.writeFileSync('target/phase-9-timings.json',JSON.stringify(timings,null,2));
   } finally {
     await browser.close();
   }

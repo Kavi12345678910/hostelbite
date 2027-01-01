@@ -39,8 +39,18 @@ window.addEventListener('pageshow', event => {
 byId('navToggle')?.addEventListener('click', function () {
     this.setAttribute('aria-expanded', byId('rail').classList.toggle('open'));
 });
+document.querySelector('nav .selected')?.setAttribute('aria-current','page');
+document.addEventListener('keydown', event => {
+    if (event.key==='Escape' && byId('rail')?.classList.contains('open')) {
+        byId('rail').classList.remove('open');
+        byId('navToggle').setAttribute('aria-expanded','false');
+        byId('navToggle').focus();
+    }
+});
 document.querySelectorAll('nav a').forEach(link => link.addEventListener('click', () => {
     document.querySelector('nav .selected')?.classList.remove('selected');
+    document.querySelector('nav [aria-current]')?.removeAttribute('aria-current');
+    link.setAttribute('aria-current','page');
     link.classList.add('selected');
     byId('rail').classList.remove('open');
     byId('navToggle').setAttribute('aria-expanded', 'false');

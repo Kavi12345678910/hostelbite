@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Request interrupted')}"></head>
+<body class="recoveryPage">
+<main class="panel">
+  <div th:replace="~{fragments/common :: brand}"></div>
+  <div class="eyebrow" th:text="${'Request status · '+status}"></div>
+  <div th:switch="${status}">
+    <div th:case="403"><h1>Access denied</h1>
+      <p>This action is unavailable to your account or the form expired. Return to your dashboard and open the page again.</p></div>
+    <div th:case="404"><h1>Page not found</h1><p>Check the address or choose a page from your dashboard.</p></div>
+    <div th:case="400"><h1>Check your request</h1><p>Reopen the page and check the dates and values you entered.</p></div>
+    <div th:case="*"><h1>Request interrupted</h1><p>Check your records before trying again. If this continues, contact your hostel administrator.</p></div>
+  </div>
+  <a class="primary" href="/">Return to HostelBite <i class="bi bi-arrow-right"></i></a>
+</main>
+</body></html>
